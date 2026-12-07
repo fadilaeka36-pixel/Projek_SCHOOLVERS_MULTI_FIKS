@@ -1,0 +1,3243 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SCHOOLVERSE - SD YIMI Full Day School Gresik</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #0f172a;
+        }
+        .font-display {
+            font-family: 'Fredoka', cursive, sans-serif;
+        }
+        #game-canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            transition: filter 0.2s ease;
+        }
+        @keyframes titlePopBounce {
+            0% { transform: scale(0.5) translateY(-30px); opacity: 0; }
+            60% { transform: scale(1.06) translateY(4px); opacity: 1; }
+            80% { transform: scale(0.97) translateY(-2px); }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        @keyframes floatCute {
+            0%, 100% { transform: translateY(0px) rotate(-0.8deg); }
+            50% { transform: translateY(-8px) rotate(0.8deg); }
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.55), 0 0 0 0 rgba(251, 191, 36, 0.4); }
+            50% { box-shadow: 0 15px 35px -5px rgba(245, 158, 11, 0.75), 0 0 0 12px rgba(251, 191, 36, 0); }
+        }
+        .animate-title-pop {
+            animation: titlePopBounce 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) forwards, floatCute 3.6s ease-in-out 0.9s infinite;
+        }
+        .btn-start-glow {
+            animation: pulseGlow 2.2s infinite;
+        }
+        .schoolverse-title-text {
+            background: linear-gradient(180deg, #FFFBEB 0%, #FDE047 45%, #F59E0B 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 6px 0 #78350F) drop-shadow(0 12px 20px rgba(0, 0, 0, 0.45));
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(14px);
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.35);
+        }
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(0,0,0,0.05); border-radius: 99px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.4); border-radius: 99px; }
+    </style>
+</head>
+<body>
+
+    <!-- 3D CANVAS CONTAINER -->
+    <div id="game-canvas-container"></div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none w-full max-w-md px-4"></div>
+
+    <!-- ===================================================================== -->
+    <!-- 1. COVER / OPENING SCREEN                                             -->
+    <!-- ===================================================================== -->
+    <div id="cover-screen" class="fixed inset-0 z-20 flex flex-col justify-between p-4 sm:p-6 pointer-events-none">
+        <!-- Top Bar: School Badge & Quick Action Buttons -->
+        <div class="flex justify-between items-start w-full pointer-events-auto">
+            <div class="flex items-center gap-3 bg-white/90 backdrop-blur-md px-3.5 py-2 rounded-2xl shadow-lg border-2 border-emerald-500/40">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-800 flex items-center justify-center text-amber-300 font-display font-bold text-lg shadow-inner border border-amber-300/50">
+                    ييمي
+                </div>
+                <div>
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 leading-tight">SD YIMI Full Day School</div>
+                    <div class="text-xs font-bold text-slate-600">Gresik • Edisi Penjelajahan 3D</div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="btn-music-toggle" onclick="toggleMusic()" class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white/95 hover:bg-amber-50 text-amber-600 shadow-lg border-2 border-amber-300 flex items-center justify-center transition transform hover:scale-105 active:scale-95" title="Musik Latar">
+                    <i id="music-icon" class="fas fa-volume-mute text-lg sm:text-xl"></i>
+                </button>
+                <button onclick="openModal('modal-leaderboard')" class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white/95 hover:bg-yellow-50 text-yellow-500 shadow-lg border-2 border-yellow-300 flex items-center justify-center transition transform hover:scale-105 active:scale-95" title="Peringkat Piala">
+                    <i class="fas fa-trophy text-lg sm:text-xl"></i>
+                </button>
+                <button onclick="openModal('modal-settings')" class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white/95 hover:bg-slate-100 text-slate-700 shadow-lg border-2 border-slate-300 flex items-center justify-center transition transform hover:scale-105 active:scale-95" title="Pengaturan">
+                    <i class="fas fa-cog text-lg sm:text-xl"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Center Pop-Up Title SCHOOLVERSE -->
+        <div class="flex flex-col items-center text-center my-auto pointer-events-none px-2">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-900/80 text-amber-300 border border-amber-400/50 text-xs sm:text-sm font-bold mb-2 shadow-md backdrop-blur-sm">
+                <i class="fas fa-sparkles"></i> Petualangan Edukatif 3D Interaktif
+            </div>
+            <h1 class="font-display text-5xl sm:text-7xl md:text-8xl font-bold tracking-wider schoolverse-title-text animate-title-pop leading-none select-none">
+                SCHOOLVERSE
+            </h1>
+            <p class="mt-3 text-white font-bold text-sm sm:text-base drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)] bg-slate-900/45 px-4 py-1.5 rounded-full backdrop-blur-xs">
+                Jelajahi 45 Ruangan SD YIMI • Selesaikan Tantangan • Raih Poin Tertinggi!
+            </p>
+        </div>
+
+        <!-- Bottom CTA START Button -->
+        <div class="flex flex-col items-center gap-3 pb-3 sm:pb-6 pointer-events-auto">
+            <button onclick="handleStartClick()" class="btn-start-glow group relative px-10 sm:px-14 py-4 sm:py-5 rounded-3xl bg-gradient-to-b from-amber-400 via-amber-500 to-orange-600 text-white font-display text-2xl sm:text-3xl font-bold tracking-wide border-4 border-amber-200 shadow-2xl transition transform hover:scale-105 active:scale-95 flex items-center gap-3">
+                <span>START</span>
+                <i class="fas fa-play text-xl sm:text-2xl group-hover:translate-x-1 transition-transform"></i>
+            </button>
+            <div class="text-white/90 text-xs font-semibold drop-shadow">
+                Klik START untuk memilih peran sebagai Siswa atau Guru Moderator
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 2. MODAL PILIH PERAN & LOGIN (SISWA / GURU MODERATOR)                 -->
+    <!-- ===================================================================== -->
+    <div id="modal-role" class="fixed inset-0 z-40 hidden bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-panel w-full max-w-2xl rounded-3xl p-5 sm:p-7 relative my-auto">
+            <button onclick="closeModal('modal-role')" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-200 hover:bg-rose-500 hover:text-white text-slate-700 flex items-center justify-center transition">
+                <i class="fas fa-times"></i>
+            </button>
+
+            <div class="text-center mb-5">
+                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold uppercase tracking-wider">Pilih Peran Masuk</span>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-800 mt-1">Selamat Datang di SCHOOLVERSE</h2>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 mb-5 bg-slate-200/80 p-1.5 rounded-2xl">
+                <button id="tab-role-student" onclick="switchRoleTab('student')" class="py-3 rounded-xl font-extrabold text-sm sm:text-base bg-blue-600 text-white shadow-md transition flex items-center justify-center gap-2">
+                    <i class="fas fa-user-graduate"></i> Sebagai Siswa
+                </button>
+                <button id="tab-role-teacher" onclick="switchRoleTab('teacher')" class="py-3 rounded-xl font-extrabold text-sm sm:text-base text-slate-700 hover:bg-white/60 transition flex items-center justify-center gap-2">
+                    <i class="fas fa-chalkboard-teacher"></i> Sebagai Guru (Moderator)
+                </button>
+            </div>
+
+            <!-- FORM SISWA -->
+            <form id="form-student" onsubmit="handleStudentLogin(event)" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nama / ID Siswa</label>
+                        <input type="text" id="student-name" required placeholder="Contoh: Fadilla (5A)" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-blue-500 focus:outline-none font-bold text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Kode Belajar (Dari Guru)</label>
+                        <input type="text" id="student-room-code" required value="YIMI2026" placeholder="Masukkan Kode Kelas" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-blue-500 focus:outline-none font-bold uppercase text-blue-700">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Karakter Siswa</label>
+                        <select id="student-gender" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-blue-500 focus:outline-none font-bold text-slate-800 bg-white">
+                            <option value="boy">👦 Siswa Putra (SD YIMI)</option>
+                            <option value="girl">👧 Siswi Putri Berhijab (SD YIMI)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Pilih Seragam Sekolah</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="uniform" value="blue" checked class="peer sr-only">
+                                <div class="p-2 rounded-xl border-2 border-slate-300 peer-checked:border-blue-600 peer-checked:bg-blue-50 text-center transition">
+                                    <div class="w-5 h-5 rounded-full bg-blue-600 mx-auto mb-1 border border-white shadow"></div>
+                                    <div class="text-[10px] font-extrabold text-slate-700 leading-tight">Senin–Selasa<br>(Biru)</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="uniform" value="cream" class="peer sr-only">
+                                <div class="p-2 rounded-xl border-2 border-slate-300 peer-checked:border-amber-600 peer-checked:bg-amber-50 text-center transition">
+                                    <div class="w-5 h-5 rounded-full bg-amber-200 mx-auto mb-1 border border-amber-500 shadow"></div>
+                                    <div class="text-[10px] font-extrabold text-slate-700 leading-tight">Rabu–Kamis<br>(Cream)</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="uniform" value="pramuka" class="peer sr-only">
+                                <div class="p-2 rounded-xl border-2 border-slate-300 peer-checked:border-amber-800 peer-checked:bg-orange-50 text-center transition">
+                                    <div class="w-5 h-5 rounded-full bg-amber-800 mx-auto mb-1 border border-red-500 shadow"></div>
+                                    <div class="text-[10px] font-extrabold text-slate-700 leading-tight">Jumat<br>(Pramuka)</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-display text-xl font-bold shadow-lg transition transform active:scale-98 flex items-center justify-center gap-2">
+                    <i class="fas fa-door-open"></i> Masuk ke Lobby Lapangan Sekolah
+                </button>
+            </form>
+
+            <!-- FORM GURU MODERATOR -->
+            <form id="form-teacher" onsubmit="handleTeacherLogin(event)" class="hidden space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nama Ustadz / Ustadzah</label>
+                        <input type="text" id="teacher-name" required placeholder="Contoh: Ustadzah Fadilla" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-emerald-500 focus:outline-none font-bold text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Tampilan Karakter Guru</label>
+                        <select id="teacher-gender" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-emerald-500 focus:outline-none font-bold text-slate-800 bg-white">
+                            <option value="girl">🧕 Ustadzah (Hijab Marun & Clipboard)</option>
+                            <option value="boy">👳‍♂️ Ustadz (Peci SD YIMI & Kemeja Bata)</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Email Guru Moderator</label>
+                    <input type="email" id="teacher-email" required placeholder="nama.guru@sdyimi.sch.id" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-emerald-500 focus:outline-none font-bold text-slate-800">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Kode Khusus Moderator</label>
+                    <input type="password" id="teacher-secret-code" required placeholder="Masukkan kode otorisasi moderator..." class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-emerald-500 focus:outline-none font-bold text-slate-800">
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-display text-xl font-bold shadow-lg transition transform active:scale-98 flex items-center justify-center gap-2">
+                    <i class="fas fa-shield-alt"></i> Masuk Sebagai Guru Moderator
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 3. IN-GAME HUD (SAAT BERMAIN DI LINGKUNGAN 3D)                        -->
+    <!-- ===================================================================== -->
+    <div id="game-hud" class="fixed inset-0 z-10 hidden pointer-events-none flex flex-col justify-between p-3 sm:p-4">
+        <!-- Top HUD Bar -->
+        <div class="flex flex-wrap justify-between items-start gap-2 pointer-events-auto">
+            <div class="flex items-center gap-2.5 bg-white/95 backdrop-blur-md px-3.5 py-2 rounded-2xl shadow-lg border-2 border-blue-200">
+                <div id="hud-avatar-badge" class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow">
+                    <i class="fas fa-user-graduate"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="hud-player-name" class="font-extrabold text-slate-800 text-sm">Siswa</span>
+                        <span id="hud-floor-badge" class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">LANTAI 1</span>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs font-bold text-slate-600 mt-0.5">
+                        <span id="hud-group" class="text-indigo-600"><i class="fas fa-users mr-1"></i>Kelompok Garuda</span>
+                        <span class="text-amber-600 font-extrabold"><i class="fas fa-star mr-1"></i><span id="hud-points">0</span> Poin</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="order-3 md:order-2 w-full md:w-auto flex-1 max-w-xl mx-auto">
+                <div class="bg-slate-900/90 text-white px-4 py-2 rounded-2xl shadow-lg border border-amber-400/40 flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-center">
+                    <span id="hud-net-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span id="hud-phase-text">LOBBY LAPANGAN: Menunggu Guru Memulai Permainan...</span>
+                    <span id="hud-online-count" class="ml-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold border border-emerald-400/40">1 Online</span>
+                </div>
+            </div>
+
+            <div class="order-2 md:order-3 flex items-center gap-1.5 sm:gap-2">
+                <button id="btn-hud-moderator" onclick="openModal('modal-moderator')" class="hidden px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg flex items-center gap-1.5 animate-pulse">
+                    <i class="fas fa-sliders-h"></i> <span>Panel Guru</span>
+                </button>
+                <button onclick="openModal('modal-how-to-play')" class="w-10 h-10 rounded-xl bg-white/95 hover:bg-blue-50 text-blue-600 shadow-lg border border-blue-300 flex items-center justify-center font-extrabold" title="Cara Bermain">
+                    <i class="fas fa-question-circle"></i>
+                </button>
+                <button onclick="openMadingModal()" class="px-3 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-extrabold text-xs shadow-lg flex items-center gap-1.5" title="Peta Mading Sekolah">
+                    <i class="fas fa-map-marked-alt"></i> <span class="hidden sm:inline">Peta Mading</span>
+                </button>
+                <button onclick="openGroupModal()" class="px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs shadow-lg flex items-center gap-1.5" title="Kelompok & Chat">
+                    <i class="fas fa-comments"></i> <span class="hidden sm:inline">Kelompok</span>
+                </button>
+                <button onclick="openModal('modal-leaderboard')" class="w-10 h-10 rounded-xl bg-white/95 hover:bg-yellow-50 text-yellow-500 shadow-lg border border-yellow-300 flex items-center justify-center" title="Peringkat">
+                    <i class="fas fa-trophy"></i>
+                </button>
+                <button onclick="openModal('modal-settings')" class="w-10 h-10 rounded-xl bg-white/95 hover:bg-slate-100 text-slate-700 shadow-lg border border-slate-300 flex items-center justify-center" title="Pengaturan">
+                    <i class="fas fa-cog"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Teacher Live Announcement Banner -->
+        <div id="teacher-announcement-box" class="hidden mx-auto max-w-xl w-full bg-gradient-to-r from-emerald-800 to-teal-900 text-white p-3.5 rounded-2xl shadow-2xl border-2 border-amber-400 pointer-events-auto transition-all">
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center font-bold shrink-0">
+                    <i class="fas fa-bullhorn text-lg"></i>
+                </div>
+                <div class="flex-1">
+                    <div id="announcement-sender" class="text-xs font-extrabold text-amber-300 uppercase">Pesan Guru Moderator</div>
+                    <div id="announcement-text" class="text-sm font-semibold mt-0.5 leading-snug">...</div>
+                </div>
+                <button onclick="document.getElementById('teacher-announcement-box').classList.add('hidden')" class="text-white/70 hover:text-white">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Bottom HUD: Flexible Minimap & Touch/Keyboard Controls -->
+        <div class="flex justify-between items-end w-full pointer-events-none">
+            <div id="minimap-wrapper" class="pointer-events-auto bg-slate-900/90 backdrop-blur-md rounded-2xl border-2 border-slate-700/80 shadow-2xl overflow-hidden transition-all duration-200">
+                <div class="flex items-center justify-between px-2.5 py-1.5 bg-slate-800/90 border-b border-slate-700 gap-2">
+                    <span id="minimap-title" class="text-[10px] font-extrabold text-amber-300 uppercase tracking-wider"><i class="fas fa-compass mr-1"></i>Radar Denah</span>
+                    <div class="flex items-center gap-1">
+                        <button onclick="setMinimapSize('mini')" class="w-5 h-5 rounded bg-slate-700 hover:bg-slate-600 text-white text-[10px] flex items-center justify-center" title="Perkecil"><i class="fas fa-compress-alt"></i></button>
+                        <button onclick="setMinimapSize('normal')" class="w-5 h-5 rounded bg-slate-700 hover:bg-slate-600 text-white text-[10px] flex items-center justify-center" title="Perbesar"><i class="fas fa-expand-alt"></i></button>
+                        <button onclick="setMinimapSize('hidden')" class="w-5 h-5 rounded bg-rose-600/80 hover:bg-rose-500 text-white text-[10px] flex items-center justify-center" title="Sembunyikan"><i class="fas fa-eye-slash"></i></button>
+                    </div>
+                </div>
+                <canvas id="minimap-canvas" width="165" height="165" class="block"></canvas>
+            </div>
+
+            <button id="btn-show-minimap" onclick="setMinimapSize('normal')" class="hidden pointer-events-auto px-3 py-2 rounded-xl bg-slate-900/90 text-amber-300 border border-amber-400/50 text-xs font-extrabold shadow-lg flex items-center gap-1.5">
+                <i class="fas fa-map"></i> Tampilkan Maps
+            </button>
+
+            <div id="context-action-prompt" class="hidden pointer-events-auto mb-2 mx-auto">
+                <button onclick="triggerContextInteraction()" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-extrabold text-sm shadow-2xl border-2 border-white flex items-center gap-2 animate-bounce">
+                    <i class="fas fa-hand-pointer"></i>
+                    <span id="context-action-label">Interaksi (Tekan E / Klik)</span>
+                </button>
+            </div>
+
+            <div class="pointer-events-auto flex items-end gap-2 sm:gap-3">
+                <div class="grid grid-cols-3 gap-1.5 bg-slate-900/65 p-2 rounded-2xl backdrop-blur-sm border border-white/15">
+                    <div></div>
+                    <button onmousedown="keys['ArrowUp']=true" onmouseup="keys['ArrowUp']=false" onmouseleave="keys['ArrowUp']=false" ontouchstart="event.preventDefault();keys['ArrowUp']=true" ontouchend="keys['ArrowUp']=false" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/90 active:bg-amber-400 text-slate-800 font-bold shadow flex items-center justify-center"><i class="fas fa-arrow-up"></i></button>
+                    <div></div>
+                    <button onmousedown="keys['ArrowLeft']=true" onmouseup="keys['ArrowLeft']=false" onmouseleave="keys['ArrowLeft']=false" ontouchstart="event.preventDefault();keys['ArrowLeft']=true" ontouchend="keys['ArrowLeft']=false" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/90 active:bg-amber-400 text-slate-800 font-bold shadow flex items-center justify-center"><i class="fas fa-arrow-left"></i></button>
+                    <button onmousedown="keys['ArrowDown']=true" onmouseup="keys['ArrowDown']=false" onmouseleave="keys['ArrowDown']=false" ontouchstart="event.preventDefault();keys['ArrowDown']=true" ontouchend="keys['ArrowDown']=false" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/90 active:bg-amber-400 text-slate-800 font-bold shadow flex items-center justify-center"><i class="fas fa-arrow-down"></i></button>
+                    <button onmousedown="keys['ArrowRight']=true" onmouseup="keys['ArrowRight']=false" onmouseleave="keys['ArrowRight']=false" ontouchstart="event.preventDefault();keys['ArrowRight']=true" ontouchend="keys['ArrowRight']=false" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/90 active:bg-amber-400 text-slate-800 font-bold shadow flex items-center justify-center"><i class="fas fa-arrow-right"></i></button>
+                </div>
+                <button onclick="triggerJump()" ontouchstart="event.preventDefault();triggerJump()" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-white font-extrabold text-xs shadow-xl border-2 border-emerald-200 flex flex-col items-center justify-center">
+                    <i class="fas fa-arrow-up text-lg"></i>
+                    <span>LOMPAT</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 4. COUNTDOWN OVERLAY (3 - 2 - 1)                                      -->
+    <!-- ===================================================================== -->
+    <div id="countdown-overlay" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-md flex flex-col items-center justify-center text-white">
+        <div class="text-amber-300 font-display text-2xl sm:text-3xl font-bold mb-2">BERSIAPLAH MENJELAJAH!</div>
+        <div id="countdown-number" class="font-display text-8xl sm:text-9xl font-bold text-white drop-shadow-[0_0_30px_rgba(251,191,36,0.9)] animate-bounce">3</div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 5. MODAL PAPAN CARA BERMAIN ("SAYA SUDAH PAHAM")                       -->
+    <!-- ===================================================================== -->
+    <div id="modal-how-to-play" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-panel w-full max-w-xl rounded-3xl p-6 my-auto">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-2xl shadow-lg">
+                    <i class="fas fa-book-open"></i>
+                </div>
+                <div>
+                    <span class="text-xs font-extrabold uppercase text-amber-600">Panduan Siswa SD YIMI</span>
+                    <h3 class="font-display text-2xl font-bold text-slate-800">Cara Bermain SCHOOLVERSE</h3>
+                </div>
+            </div>
+            <div class="space-y-2.5 text-sm text-slate-700 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <div class="flex items-start gap-2.5">
+                    <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                    <p><strong>Berkumpul di Lobby & Bentuk Kelompok:</strong> Tunggu instruksi Ustadz/Ustadzah di lapangan sekolah, lalu bergabung ke kelompok dan gunakan <em>Group Chat</em>.</p>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                    <p><strong>Cek Mading Sekolah & Atur Kamera 360°:</strong> Geser layar untuk memutar sudut pandang kamera secara presisi, dan klik Mading Lantai 1 atau Lantai 2 untuk arah tujuan.</p>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                    <p><strong>Masuk Ruangan & Challenge 8 Detik:</strong> Temui NPC Guru/OB di dalam ruangan (maksimal 3 siswa per ruangan), selesaikan tantangan kebersihan selama 8 detik.</p>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">4</span>
+                    <p><strong>Jawab Soal Pilihan Ganda (Maks. 2x Percobaan):</strong> Jawab soal dengan benar untuk menambah poin individu dan kelompok! Hati-hati, beberapa kelas sedang <em>Istirahat</em>.</p>
+                </div>
+            </div>
+            <button onclick="closeModal('modal-how-to-play'); playSfx('success');" class="mt-5 w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-display text-xl font-bold shadow-lg transition">
+                <i class="fas fa-check-circle mr-2"></i> Saya Sudah Paham
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 6. MODAL MADING DENAH SEKOLAH (LANTAI 1 & LANTAI 2)                   -->
+    <!-- ===================================================================== -->
+    <div id="modal-mading" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-panel w-full max-w-4xl rounded-3xl p-5 sm:p-6 my-auto max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center pb-3 border-b border-slate-200">
+                <div>
+                    <span class="text-xs font-extrabold uppercase text-amber-600">Majalah Dinding & Petunjuk Misi</span>
+                    <h3 class="font-display text-2xl font-bold text-slate-800">Denah SD YIMI Full Day School Gresik</h3>
+                </div>
+                <button onclick="closeModal('modal-mading')" class="w-9 h-9 rounded-full bg-slate-200 hover:bg-rose-500 hover:text-white text-slate-700 flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="my-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900 flex flex-wrap gap-3 justify-between">
+                <span><i class="fas fa-stairs text-amber-600 mr-1"></i> Tangga Kiri: Dekat Kelas 2 PA 2 (Lt.1) ↔ Dekat Kelas 6 PA 1 (Lt.2)</span>
+                <span><i class="fas fa-stairs text-amber-600 mr-1"></i> Tangga Tengah: Sebelah Kelas 2 PA 1 (Lt.1) ↔ Sebelah Kelas 4 PI 1 (Lt.2)</span>
+            </div>
+            <div id="mading-rooms-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 overflow-y-auto custom-scroll pr-1 flex-1"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 7. MODAL MISI RUANGAN (CHALLENGE 8 DETIK & SOAL PILIHAN GANDA)        -->
+    <!-- ===================================================================== -->
+    <div id="modal-room-mission" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-panel w-full max-w-xl rounded-3xl p-5 sm:p-6 my-auto">
+            <div class="flex justify-between items-center pb-3 border-b border-slate-200">
+                <div>
+                    <span id="mission-room-floor" class="text-xs font-extrabold uppercase text-blue-600">Lantai 1</span>
+                    <h3 id="mission-room-title" class="font-display text-2xl font-bold text-slate-800">Nama Ruangan</h3>
+                    <div id="mission-room-npc" class="text-xs font-bold text-slate-500">NPC Guru</div>
+                </div>
+                <button onclick="exitCurrentRoomModal()" class="w-9 h-9 rounded-full bg-slate-200 hover:bg-rose-500 hover:text-white text-slate-700 flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="mission-modal-body" class="mt-4"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 8. MODAL KELOMPOK & GROUP CHAT                                        -->
+    <!-- ===================================================================== -->
+    <div id="modal-group" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-panel w-full max-w-2xl rounded-3xl p-5 sm:p-6 my-auto">
+            <div class="flex justify-between items-center pb-3 border-b border-slate-200">
+                <div class="flex items-center gap-2.5">
+                    <h3 class="font-display text-2xl font-bold text-slate-800">Kelompok & Ruang Obrolan</h3>
+                    <span id="group-timer-badge" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">Aktif</span>
+                </div>
+                <button onclick="closeModal('modal-group')" class="w-9 h-9 rounded-full bg-slate-200 hover:bg-rose-500 hover:text-white text-slate-700 flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="group-modal-content" class="mt-4 space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 9. MODAL DASHBOARD GURU MODERATOR                                     -->
+    <!-- ===================================================================== -->
+    <div id="modal-moderator" class="fixed inset-0 z-40 hidden bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="glass-panel w-full max-w-5xl rounded-3xl p-4 sm:p-6 my-auto max-h-[92vh] flex flex-col">
+            <div class="flex flex-wrap justify-between items-center gap-2 pb-3 border-b border-slate-200">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg shadow">
+                        <i class="fas fa-chalkboard-teacher"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display text-xl sm:text-2xl font-bold text-slate-800">Dashboard Guru Moderator</h3>
+                        <p class="text-xs font-semibold text-slate-500">Kendali Penuh Alur Game, Radar Siswa, Editor Soal & Ekspor Nilai</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('modal-moderator')" class="w-9 h-9 rounded-full bg-slate-200 hover:bg-rose-500 hover:text-white text-slate-700 flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="flex flex-wrap gap-2 my-3">
+                <button onclick="switchModTab('control')" id="mod-tab-control" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">1. Alur & Radar Siswa</button>
+                <button onclick="switchModTab('rooms')" id="mod-tab-rooms" class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs">2. Edit Ruangan & Soal</button>
+                <button onclick="switchModTab('chats')" id="mod-tab-chats" class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs">3. Pantau Group Chat</button>
+                <button onclick="switchModTab('scores')" id="mod-tab-scores" class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs">4. Nilai & Unduh Excel</button>
+            </div>
+
+            <!-- TAB 1: ALUR & RADAR -->
+            <div id="mod-panel-control" class="overflow-y-auto custom-scroll flex-1 space-y-4 pr-1">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                        <div class="text-xs font-extrabold uppercase text-emerald-700">Kontrol Tahapan Permainan</div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="modSendOpeningMessage()" class="p-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs text-left"><i class="fas fa-comment-dots mr-1"></i> 1. Sapa & Absensi Lobby</button>
+                            <button onclick="modStartGroupTimer()" class="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs text-left"><i class="fas fa-hourglass-start mr-1"></i> 2. Timer Kelompok (1m)</button>
+                            <button onclick="modStartExplorationCountdown()" class="p-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs text-left"><i class="fas fa-rocket mr-1"></i> 3. Mulai Misi (3-2-1)</button>
+                            <button onclick="modEndGame()" class="p-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs text-left"><i class="fas fa-flag-checkered mr-1"></i> 4. Akhiri Permainan</button>
+                        </div>
+                        <div class="flex gap-2 pt-1">
+                            <input type="text" id="mod-broadcast-input" placeholder="Ketik pengumuman ke semua layar siswa..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+                            <button onclick="modBroadcastCustom()" class="px-3.5 py-2 rounded-xl bg-amber-500 text-white font-bold text-xs">Kirim</button>
+                        </div>
+                        <div class="pt-2 border-t border-slate-200 flex justify-between items-center text-xs gap-2">
+                            <span class="text-slate-500 font-bold">Kode Kelas Aktif:</span>
+                            <div class="flex items-center gap-1.5">
+                                <input type="text" id="mod-active-room-code" value="YIMI2026" onchange="updateActiveRoomCode(this.value)" class="w-28 px-2.5 py-1 rounded-lg border border-indigo-300 bg-indigo-50 font-extrabold text-indigo-700 uppercase text-center">
+                                <button onclick="copyAttendanceLink()" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-bold hover:bg-indigo-500" title="Salin Kode Belajar">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-900 text-white space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-extrabold uppercase text-amber-300"><i class="fas fa-satellite-dish mr-1"></i>Radar Sinyal Siswa & Ruangan Terjawab</span>
+                            <span class="text-[10px] text-emerald-400 font-bold">● Hijau = Terjawab Benar</span>
+                        </div>
+                        <canvas id="mod-radar-canvas" width="420" height="210" class="w-full rounded-xl bg-slate-950 border border-slate-700"></canvas>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-white border border-slate-200">
+                    <div class="text-xs font-extrabold uppercase text-slate-600 mb-2">Daftar Kehadiran Peserta Didik</div>
+                    <div id="mod-attendance-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs"></div>
+                </div>
+            </div>
+
+            <!-- TAB 2: EDIT RUANGAN & SOAL -->
+            <div id="mod-panel-rooms" class="hidden overflow-y-auto custom-scroll flex-1 space-y-3 pr-1">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="md:col-span-1">
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Pilih Ruangan Sekolah</label>
+                        <select id="mod-room-select" onchange="loadRoomIntoEditor()" class="w-full p-2.5 rounded-xl border-2 border-slate-300 font-bold text-xs bg-white"></select>
+                        <div id="mod-room-status-info" class="mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-semibold"></div>
+                    </div>
+                    <div class="md:col-span-2 p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-600">Nama Ruangan</label>
+                                <input type="text" id="edit-room-name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-600">Nama NPC Guru / Petugas</label>
+                                <input type="text" id="edit-room-npc" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+                            <input type="checkbox" id="edit-room-rest" onchange="toggleRestEditorFields()" class="w-4 h-4 accent-amber-600">
+                            <label for="edit-room-rest" class="text-xs font-extrabold text-amber-900">Tandai Kelas Ini Sedang ISTIRAHAT (Tidak Ada Soal Poin)</label>
+                        </div>
+                        <div id="edit-room-quiz-fields" class="space-y-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-600">Jenis Challenge (8 Detik)</label>
+                                    <select id="edit-room-challenge" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                                        <option value="Menyapu lantai kelas">Menyapu lantai kelas</option>
+                                        <option value="Mengepel lantai kelas">Mengepel lantai kelas</option>
+                                        <option value="Merapikan meja dan kursi">Merapikan meja dan kursi</option>
+                                        <option value="Menghapus papan tulis">Menghapus papan tulis</option>
+                                        <option value="Membersihkan area kamar mandi">Membersihkan kamar mandi (OB)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase text-slate-600">Poin Soal Kelas Ini</label>
+                                    <input type="number" id="edit-room-points" value="100" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-600">Pertanyaan Soal</label>
+                                <textarea id="edit-room-question" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold"></textarea>
+                            </div>
+                            <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <label class="text-[11px] font-bold uppercase text-slate-600"><i class="fas fa-image text-blue-600 mr-1"></i> Upload Gambar Soal (JPG/PNG dari HP/Laptop)</label>
+                                    <div class="flex items-center gap-1.5">
+                                        <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold shadow transition">
+                                            <i class="fas fa-upload mr-1"></i> Pilih File Gambar
+                                            <input type="file" id="edit-room-qimg-file" accept="image/jpeg,image/jpg,image/png,image/webp" onchange="handleImageUpload(event, 'question')" class="hidden">
+                                        </label>
+                                        <button type="button" id="btn-clear-qimg" onclick="clearUploadedImage('question')" class="hidden px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold">
+                                            <i class="fas fa-trash"></i> Hapus
+                                        </button>
+                                    </div>
+                                </div>
+                                <div id="edit-room-qimg-preview-box" class="hidden pt-1">
+                                    <img id="edit-room-qimg-preview" src="" alt="Pratinjau Soal" class="max-h-32 rounded-xl border border-slate-300 mx-auto object-contain">
+                                </div>
+                            </div>
+                            <div class="space-y-2">
+                                <label class="block text-[11px] font-bold uppercase text-slate-600">Pilihan Jawaban (Teks dan/atau Upload Gambar JPG)</label>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div class="p-2 rounded-xl bg-white border border-slate-300 space-y-1.5">
+                                        <div class="flex gap-1.5 items-center">
+                                            <span class="font-extrabold text-xs text-slate-600 w-5">A.</span>
+                                            <input type="text" id="edit-opt-0" placeholder="Teks Pilihan A" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold">
+                                            <label class="cursor-pointer px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-blue-600 border border-slate-200 text-xs" title="Upload Gambar A">
+                                                <i class="fas fa-camera"></i>
+                                                <input type="file" accept="image/jpeg,image/jpg,image/png,image/webp" onchange="handleImageUpload(event, 'opt0')" class="hidden">
+                                            </label>
+                                            <button type="button" id="btn-clear-opt0" onclick="clearUploadedImage('opt0')" class="hidden px-2 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs"><i class="fas fa-times"></i></button>
+                                        </div>
+                                        <img id="preview-opt0" src="" alt="Preview A" class="hidden max-h-20 rounded-lg border border-slate-200 mx-auto object-contain">
+                                    </div>
+                                    <div class="p-2 rounded-xl bg-white border border-slate-300 space-y-1.5">
+                                        <div class="flex gap-1.5 items-center">
+                                            <span class="font-extrabold text-xs text-slate-600 w-5">B.</span>
+                                            <input type="text" id="edit-opt-1" placeholder="Teks Pilihan B" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold">
+                                            <label class="cursor-pointer px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-blue-600 border border-slate-200 text-xs" title="Upload Gambar B">
+                                                <i class="fas fa-camera"></i>
+                                                <input type="file" accept="image/jpeg,image/jpg,image/png,image/webp" onchange="handleImageUpload(event, 'opt1')" class="hidden">
+                                            </label>
+                                            <button type="button" id="btn-clear-opt1" onclick="clearUploadedImage('opt1')" class="hidden px-2 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs"><i class="fas fa-times"></i></button>
+                                        </div>
+                                        <img id="preview-opt1" src="" alt="Preview B" class="hidden max-h-20 rounded-lg border border-slate-200 mx-auto object-contain">
+                                    </div>
+                                    <div class="p-2 rounded-xl bg-white border border-slate-300 space-y-1.5">
+                                        <div class="flex gap-1.5 items-center">
+                                            <span class="font-extrabold text-xs text-slate-600 w-5">C.</span>
+                                            <input type="text" id="edit-opt-2" placeholder="Teks Pilihan C" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold">
+                                            <label class="cursor-pointer px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-blue-600 border border-slate-200 text-xs" title="Upload Gambar C">
+                                                <i class="fas fa-camera"></i>
+                                                <input type="file" accept="image/jpeg,image/jpg,image/png,image/webp" onchange="handleImageUpload(event, 'opt2')" class="hidden">
+                                            </label>
+                                            <button type="button" id="btn-clear-opt2" onclick="clearUploadedImage('opt2')" class="hidden px-2 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs"><i class="fas fa-times"></i></button>
+                                        </div>
+                                        <img id="preview-opt2" src="" alt="Preview C" class="hidden max-h-20 rounded-lg border border-slate-200 mx-auto object-contain">
+                                    </div>
+                                    <div class="p-2 rounded-xl bg-white border border-slate-300 space-y-1.5">
+                                        <div class="flex gap-1.5 items-center">
+                                            <span class="font-extrabold text-xs text-slate-600 w-5">D.</span>
+                                            <input type="text" id="edit-opt-3" placeholder="Teks Pilihan D" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold">
+                                            <label class="cursor-pointer px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-blue-600 border border-slate-200 text-xs" title="Upload Gambar D">
+                                                <i class="fas fa-camera"></i>
+                                                <input type="file" accept="image/jpeg,image/jpg,image/png,image/webp" onchange="handleImageUpload(event, 'opt3')" class="hidden">
+                                            </label>
+                                            <button type="button" id="btn-clear-opt3" onclick="clearUploadedImage('opt3')" class="hidden px-2 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs"><i class="fas fa-times"></i></button>
+                                        </div>
+                                        <img id="preview-opt3" src="" alt="Preview D" class="hidden max-h-20 rounded-lg border border-slate-200 mx-auto object-contain">
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-slate-600">Kunci Jawaban Benar</label>
+                                <select id="edit-room-correct" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                                    <option value="0">Pilihan A</option>
+                                    <option value="1">Pilihan B</option>
+                                    <option value="2">Pilihan C</option>
+                                    <option value="3">Pilihan D</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button onclick="saveRoomEdits()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow">
+                            <i class="fas fa-save mr-1"></i> Simpan Pengaturan Ruangan
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: PANTAU GROUP CHAT -->
+            <div id="mod-panel-chats" class="hidden overflow-y-auto custom-scroll flex-1 space-y-3">
+                <div class="flex gap-2" id="mod-chat-group-buttons"></div>
+                <div id="mod-chat-feed" class="p-4 rounded-2xl bg-slate-100 border border-slate-200 h-60 overflow-y-auto space-y-2 text-xs"></div>
+            </div>
+
+            <!-- TAB 4: NILAI & EKSPOR EXCEL -->
+            <div id="mod-panel-scores" class="hidden overflow-y-auto custom-scroll flex-1 space-y-3">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <div class="text-xs font-extrabold text-slate-700">Rekap Capaian Poin Siswa & Kelompok</div>
+                    <div class="flex gap-2">
+                        <button onclick="exportToExcelCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5">
+                            <i class="fas fa-file-excel"></i> Unduh Excel (.CSV)
+                        </button>
+                        <button onclick="syncToGoogleSpreadsheet()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1.5">
+                            <i class="fas fa-table"></i> Salin ke Spreadsheet
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-800 text-white">
+                            <tr>
+                                <th class="p-2.5">Peringkat</th>
+                                <th class="p-2.5">Nama Siswa</th>
+                                <th class="p-2.5">Kelompok</th>
+                                <th class="p-2.5">Misi Selesai</th>
+                                <th class="p-2.5">Total Poin</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mod-scores-tbody" class="divide-y divide-slate-200 bg-white font-semibold"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 10. MODAL PIALA / PERINGKAT (LEADERBOARD)                             -->
+    <!-- ===================================================================== -->
+    <div id="modal-leaderboard" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-panel w-full max-w-lg rounded-3xl p-5 sm:p-6 my-auto">
+            <div class="flex justify-between items-center pb-3 border-b border-slate-200">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-amber-400 text-amber-950 flex items-center justify-center text-xl shadow">
+                        <i class="fas fa-trophy"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display text-2xl font-bold text-slate-800">Peringkat Poin Siswa</h3>
+                        <p class="text-xs font-semibold text-slate-500">Urutan Nilai Tertinggi hingga Terendah</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('modal-leaderboard')" class="w-9 h-9 rounded-full bg-slate-200 hover:bg-rose-500 hover:text-white text-slate-700 flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="leaderboard-list" class="mt-4 space-y-2 max-h-80 overflow-y-auto custom-scroll pr-1"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 11. MODAL PENGATURAN (VOLUME, KECERAHAN, LOG OUT / RESET)             -->
+    <!-- ===================================================================== -->
+    <div id="modal-settings" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-md rounded-3xl p-6">
+            <div class="flex justify-between items-center pb-3 border-b border-slate-200">
+                <h3 class="font-display text-2xl font-bold text-slate-800"><i class="fas fa-cog text-slate-600 mr-2"></i>Pengaturan</h3>
+                <button onclick="closeModal('modal-settings')" class="w-9 h-9 rounded-full bg-slate-200 hover:bg-rose-500 hover:text-white text-slate-700 flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="mt-4 space-y-4">
+                <div>
+                    <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                        <span><i class="fas fa-volume-up text-amber-600 mr-1"></i> Volume Suara & Musik</span>
+                        <span id="setting-vol-label">70%</span>
+                    </div>
+                    <input type="range" min="0" max="100" value="70" oninput="updateVolume(this.value)" class="w-full accent-amber-500">
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                        <span><i class="fas fa-sun text-amber-500 mr-1"></i> Kecerahan Layar</span>
+                        <span id="setting-bright-label">100%</span>
+                    </div>
+                    <input type="range" min="50" max="130" value="100" oninput="updateBrightness(this.value)" class="w-full accent-blue-600">
+                </div>
+                <div class="pt-3 border-t border-slate-200">
+                    <button onclick="logoutAndResetGame()" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm shadow-lg flex items-center justify-center gap-2">
+                        <i class="fas fa-sign-out-alt"></i> Keluar Permainan / Log Out (Reset Sesi)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. KONSTANTA & DATA AWAL PERMAINAN (45 RUANGAN SD YIMI LANTAI 1 & 2)
+        // =========================================================================
+        const SECRET_TEACHER_CODE = "DEVELOP MILIK FADILLA EKA CAHYA AQILLA";
+        const FLOOR2_Y = 4.6;
+
+        function initialRoomsData() {
+            const rawRooms = [
+                // LANTAI 1 (24 Ruangan sesuai denah SD YIMI Gresik)
+                { id: 'r1_aula', floor: 1, name: 'Aula Barkah Syarif', npc: 'Ustadz Ahmad', x: -16, z: -24, w: 12, d: 6, isRest: false, challenge: 'Merapikan meja dan kursi', points: 150, question: 'Di mana letak SD YIMI Full Day School?', options: ['Surabaya', 'Gresik', 'Sidoarjo', 'Lamongan'], correct: 1 },
+                { id: 'r1_kolam_atas', floor: 1, name: 'Kolam Ikan Atas', npc: 'Pak Budi (OB)', x: -22, z: -17, w: 4.5, d: 4.5, isRest: true, challenge: 'Membersihkan area kamar mandi', points: 100, question: 'Air kolam harus dijaga agar tetap...', options: ['Keruh', 'Bersih dan jernih', 'Kering', 'Berbusa'], correct: 1 },
+                { id: 'r1_dapur', floor: 1, name: 'Dapur Kantin', npc: 'Ibu Siti', x: -22, z: -11, w: 4.5, d: 5, isRest: true, challenge: 'Merapikan meja dan kursi', points: 100, question: 'Sebelum makan kita wajib...', options: ['Berlari', 'Mencuci tangan & berdoa', 'Tidur', 'Berteriak'], correct: 1 },
+                { id: 'r1_gudang1', floor: 1, name: 'Gudang Lt. 1', npc: 'Pak Joko (OB)', x: -22, z: -5, w: 4.5, d: 4, isRest: true, challenge: 'Menyapu lantai kelas', points: 100, question: 'Alat untuk menyapu lantai adalah...', options: ['Kemoceng', 'Sapu ijuk', 'Penghapus', 'Penggaris'], correct: 1 },
+                { id: 'r1_2pi2', floor: 1, name: 'Kelas 2 PI 2', npc: 'Ustadzah Rina', x: -22, z: 0.5, w: 5.5, d: 4.8, isRest: false, challenge: 'Menyapu lantai kelas', points: 120, question: 'Hasil dari 15 + 27 adalah...', options: ['32', '42', '52', '45'], correct: 1 },
+                { id: 'r1_2pi1', floor: 1, name: 'Kelas 2 PI 1', npc: 'Ustadzah Dina', x: -22, z: 6, w: 5.5, d: 4.8, isRest: false, challenge: 'Menghapus papan tulis', points: 120, question: 'Lambang sila pertama Pancasila adalah...', options: ['Bintang', 'Rantai', 'Pohon Beringin', 'Padi dan Kapas'], correct: 0 },
+                { id: 'r1_toilet_guru1', floor: 1, name: 'Toilet Guru Lt. 1', npc: 'Pak Slamet (OB)', x: -22, z: 11, w: 4.5, d: 3.5, isRest: false, challenge: 'Membersihkan area kamar mandi', points: 110, question: 'Setelah menggunakan toilet kita harus...', options: ['Membiarkannya', 'Menyiram hingga bersih', 'Mengunci dari luar', 'Mencoret dinding'], correct: 1 },
+                { id: 'r1_2pa2', floor: 1, name: 'Kelas 2 PA 2', npc: 'Ustadz Hasan', x: -22, z: 16.5, w: 5.5, d: 5, isRest: false, challenge: 'Merapikan meja dan kursi', points: 130, question: 'Ibu kota negara Indonesia adalah...', options: ['Bandung', 'Jakarta / IKN', 'Medan', 'Makassar'], correct: 1 },
+                { id: 'r1_pmb', floor: 1, name: 'Ruang PMB', npc: 'Ustadzah Maya', x: -22, z: 21.5, w: 5.5, d: 3.5, isRest: true, challenge: 'Merapikan meja dan kursi', points: 100, question: 'PMB di sekolah adalah singkatan dari...', options: ['Penerimaan Murid Baru', 'Persatuan Murid Belajar', 'Pusat Mainan Baru', 'Pekan Makan Bersama'], correct: 0 },
+                { id: 'r1_urusan', floor: 1, name: 'Bagian Urusan', npc: 'Ustadz Arif', x: -22, z: 25.5, w: 5.5, d: 3.5, isRest: true, challenge: 'Menyapu lantai kelas', points: 100, question: 'Sikap disiplin di sekolah contohnya...', options: ['Datang terlambat', 'Datang tepat waktu', 'Membuang sampah sembarangan', 'Ramai saat belajar'], correct: 1 },
+                { id: 'r1_tu', floor: 1, name: 'Tata Usaha (TU)', npc: 'Bu Nita', x: -22, z: 29.5, w: 5.5, d: 3.5, isRest: false, challenge: 'Merapikan meja dan kursi', points: 110, question: 'Dokumen administrasi siswa dikelola di ruang...', options: ['Kantin', 'Tata Usaha', 'Gudang', 'Parkiran'], correct: 1 },
+                { id: 'r1_kepsek', floor: 1, name: 'Ruang Kepala Sekolah', npc: 'Ustadz Dr. H. Fauzi', x: -15, z: 26, w: 6, d: 4.5, isRest: false, challenge: 'Mengepel lantai kelas', points: 180, question: 'Pemimpin tertinggi di lingkungan sekolah adalah...', options: ['Ketua Kelas', 'Kepala Sekolah', 'Penjaga Kantin', 'Siswa Baru'], correct: 1 },
+                { id: 'r1_minimarket', floor: 1, name: 'Mini Market YIMI', npc: 'Bu Ani', x: -15, z: 21, w: 5.5, d: 4, isRest: true, challenge: 'Merapikan meja dan kursi', points: 100, question: 'Membeli jajan di koperasi harus...', options: ['Antre dengan tertib', 'Berebut', 'Tidak membayar', 'Mendorong teman'], correct: 0 },
+                { id: 'r1_satpam', floor: 1, name: 'Pos Satpam', npc: 'Pak Hendra (Satpam)', x: -10, z: 28, w: 4.5, d: 3.5, isRest: true, challenge: 'Menyapu lantai kelas', points: 100, question: 'Tugas utama satpam sekolah adalah menjaga...', options: ['Keamanan & ketertiban', 'Nilai rapor', 'Masakan kantin', 'Buku perpustakaan'], correct: 0 },
+                { id: 'r1_kantin', floor: 1, name: 'Kantin Sekolah', npc: 'Ibu Wati', x: -9, z: -18, w: 7, d: 7, isRest: false, challenge: 'Merapikan meja dan kursi', points: 120, question: 'Sampah bungkus makanan harus dibuang ke...', options: ['Kolam ikan', 'Tempat sampah', 'Laci meja', 'Taman bunga'], correct: 1 },
+                { id: 'r1_mushola', floor: 1, name: 'Mushola SD YIMI', npc: 'Ustadz Bilal', x: -9, z: -10.5, w: 7, d: 5.5, isRest: false, challenge: 'Mengepel lantai kelas', points: 150, question: 'Sholat fardhu sehari semalam berjumlah...', options: ['3 waktu', '5 waktu', '7 waktu', '2 waktu'], correct: 1 },
+                { id: 'r1_toilet_pa1', floor: 1, name: 'Toilet PA Lt. 1', npc: 'Pak Karno (OB)', x: -9, z: -5.5, w: 6, d: 3.5, isRest: false, challenge: 'Membersihkan area kamar mandi', points: 110, question: 'Kebersihan adalah sebagian dari...', options: ['Permainan', 'Iman', 'Pelajaran', 'Hobi'], correct: 1 },
+                { id: 'r1_wudhu', floor: 1, name: 'Wudhu & Ruang Tunggu', npc: 'Ustadz Zaki', x: -9, z: -1, w: 6.5, d: 4.5, isRest: true, challenge: 'Mengepel lantai kelas', points: 100, question: 'Sebelum melaksanakan sholat kita wajib...', options: ['Berwudhu', 'Makan', 'Tidur', 'Olahraga'], correct: 0 },
+                { id: 'r1_2pa1', floor: 1, name: 'Kelas 2 PA 1', npc: 'Ustadz Rizki', x: 3.5, z: -2, w: 6, d: 5.2, isRest: false, challenge: 'Menghapus papan tulis', points: 140, question: '5 x 6 sama dengan...', options: ['25', '30', '35', '40'], correct: 1 },
+                { id: 'r1_toilet_pi1', floor: 1, name: 'Toilet PI & Wudhu', npc: 'Bu Marni (OB)', x: 10.5, z: -2, w: 5.5, d: 5, isRest: false, challenge: 'Membersihkan area kamar mandi', points: 110, question: 'Menghemat air saat berwudhu adalah perbuatan...', options: ['Tercela', 'Terpuji', 'Sia-sia', 'Dilarang'], correct: 1 },
+                { id: 'r1_1pa1', floor: 1, name: 'Kelas 1 PA 1', npc: 'Ustadzah Laila', x: 22, z: -2, w: 6, d: 5, isRest: false, challenge: 'Menyapu lantai kelas', points: 120, question: 'Huruf pertama dalam abjad adalah...', options: ['B', 'A', 'C', 'Z'], correct: 1 },
+                { id: 'r1_1pa2', floor: 1, name: 'Kelas 1 PA 2', npc: 'Ustadzah Putri', x: 22, z: 4, w: 6, d: 5, isRest: false, challenge: 'Merapikan meja dan kursi', points: 120, question: 'Jumlah jari pada kedua tangan manusia adalah...', options: ['5', '8', '10', '12'], correct: 2 },
+                { id: 'r1_1pi1', floor: 1, name: 'Kelas 1 PI 1', npc: 'Ustadzah Zahra', x: 22, z: 10, w: 6, d: 5, isRest: false, challenge: 'Menghapus papan tulis', points: 120, question: 'Warna bendera Indonesia adalah...', options: ['Merah Putih', 'Putih Biru', 'Merah Kuning', 'Hijau Putih'], correct: 0 },
+                { id: 'r1_1pi2', floor: 1, name: 'Kelas 1 PI 2', npc: 'Ustadzah Nisa', x: 22, z: 16, w: 6, d: 5, isRest: false, challenge: 'Menyapu lantai kelas', points: 120, question: 'Hewan yang berkokok di pagi hari adalah...', options: ['Kucing', 'Ayam jantan', 'Ikan', 'Kelinci'], correct: 1 },
+
+                // LANTAI 2 (21 Ruangan sesuai denah SD YIMI Gresik)
+                { id: 'r2_gudang', floor: 2, name: 'Gudang Lt. 2', npc: 'Pak Joko (OB)', x: -22, z: -25, w: 6, d: 4.5, isRest: true, challenge: 'Menyapu lantai kelas', points: 100, question: 'Barang sekolah yang tidak terpakai disimpan rapi di...', options: ['Tengah lapangan', 'Gudang', 'Kantin', 'Mushola'], correct: 1 },
+                { id: 'r2_lab_ipa', floor: 2, name: 'Lab. IPA', npc: 'Ustadz Hendri', x: -22, z: -19, w: 6, d: 5.5, isRest: false, challenge: 'Merapikan meja dan kursi', points: 160, question: 'Tumbuhan hijau membuat makanan sendiri melalui proses...', options: ['Respirasi', 'Fotosintesis', 'Adaptasi', 'Evaporasi'], correct: 1 },
+                { id: 'r2_ruang_kontrol', floor: 2, name: 'Ruang Kontrol', npc: 'Pak Dani (Teknisi)', x: -22, z: -13.5, w: 6, d: 4, isRest: true, challenge: 'Menyapu lantai kelas', points: 100, question: 'Alat pengeras suara sekolah diatur dari...', options: ['Ruang Kontrol', 'Kolam Ikan', 'Parkiran', 'Toilet'], correct: 0 },
+                { id: 'r2_bina_karakter', floor: 2, name: 'Bina Karakter', npc: 'Ustadzah Fitri', x: -22, z: -8, w: 6, d: 4.5, isRest: false, challenge: 'Merapikan meja dan kursi', points: 140, question: 'Ketika bertemu guru di koridor kita sebaiknya...', options: ['Bersembunyi', 'Mengucapkan salam & senyum', 'Berlari kencang', 'Diam saja'], correct: 1 },
+                { id: 'r2_4pa1', floor: 2, name: 'Kelas 4 PA 1', npc: 'Ustadz Irfan', x: -22, z: -2, w: 6, d: 5.5, isRest: false, challenge: 'Menghapus papan tulis', points: 140, question: 'Sudut siku-siku besarnya adalah...', options: ['45 derajat', '90 derajat', '180 derajat', '360 derajat'], correct: 1 },
+                { id: 'r2_6pa1', floor: 2, name: 'Kelas 6 PA 1', npc: 'Ustadz Syafi\'i', x: -22, z: 4.5, w: 6, d: 5.5, isRest: false, challenge: 'Mengepel lantai kelas', points: 170, question: 'Planet terdekat dengan Matahari dalam tata surya adalah...', options: ['Bumi', 'Mars', 'Merkurius', 'Venus'], correct: 2 },
+                { id: 'r2_6pa2', floor: 2, name: 'Kelas 6 PA 2', npc: 'Ustadz Lukman', x: -22, z: 11.5, w: 6, d: 5.5, isRest: false, challenge: 'Merapikan meja dan kursi', points: 170, question: 'Proklamasi Kemerdekaan Indonesia dibacakan pada tanggal...', options: ['17 Agustus 1945', '28 Oktober 1928', '10 November 1945', '1 Juni 1945'], correct: 0 },
+                { id: 'r2_3pi2', floor: 2, name: 'Kelas 3 PI 2', npc: 'Ustadzah Dewi', x: -22, z: 18, w: 6, d: 5.5, isRest: false, challenge: 'Menyapu lantai kelas', points: 130, question: 'Benda cair yang berubah menjadi padat karena didinginkan disebut...', options: ['Mencair', 'Membeku', 'Menguap', 'Menyublim'], correct: 1 },
+                { id: 'r2_3pi1', floor: 2, name: 'Kelas 3 PI 1', npc: 'Ustadzah Salsa', x: -22, z: 24.5, w: 6, d: 5.5, isRest: false, challenge: 'Menghapus papan tulis', points: 130, question: '1 kilogram sama dengan berapa gram?', options: ['10 gram', '100 gram', '1.000 gram', '10.000 gram'], correct: 2 },
+                { id: 'r2_lab_komp', floor: 2, name: 'Lab. Komputer', npc: 'Ustadz Fajar', x: -11, z: -25, w: 6.5, d: 4.5, isRest: false, challenge: 'Merapikan meja dan kursi', points: 160, question: 'Perangkat keras komputer untuk mengetik adalah...', options: ['Mouse', 'Monitor', 'Keyboard', 'Speaker'], correct: 2 },
+                { id: 'r2_perpus', floor: 2, name: 'Perpustakaan', npc: 'Bu Ratna', x: -11, z: -19.5, w: 6.5, d: 4.5, isRest: false, challenge: 'Merapikan meja dan kursi', points: 150, question: 'Di dalam perpustakaan kita harus menjaga...', options: ['Ketenangan', 'Keramaian', 'Kebisingan', 'Kegaduhan'], correct: 0 },
+                { id: 'r2_5pa2', floor: 2, name: 'Kelas 5 PA 2', npc: 'Ustadz Yoga', x: -11, z: -13.5, w: 6.5, d: 5.5, isRest: false, challenge: 'Menyapu lantai kelas', points: 150, question: 'Organ pernapasan utama pada manusia adalah...', options: ['Jantung', 'Paru-paru', 'Lambung', 'Ginjal'], correct: 1 },
+                { id: 'r2_5pa1', floor: 2, name: 'Kelas 5 PA 1', npc: 'Ustadz Dimas', x: -11, z: -7, w: 6.5, d: 5.5, isRest: false, challenge: 'Mengepel lantai kelas', points: 150, question: 'Sumber energi panas terbesar bagi bumi adalah...', options: ['Bulan', 'Matahari', 'Bintang', 'Lampu'], correct: 1 },
+                { id: 'r2_4pa2', floor: 2, name: 'Kelas 4 PA 2', npc: 'Ustadz Galih', x: -11, z: -0.5, w: 6.5, d: 5.5, isRest: false, challenge: 'Menghapus papan tulis', points: 140, question: 'Gaya yang menyebabkan buah jatuh ke bawah adalah gaya...', options: ['Magnet', 'Gravitasi', 'Gesek', 'Listrik'], correct: 1 },
+                { id: 'r2_3pa2', floor: 2, name: 'Kelas 3 PA 2', npc: 'Ustadz Farhan', x: -8, z: 7, w: 6.5, d: 5.5, isRest: false, challenge: 'Menyapu lantai kelas', points: 130, question: 'Arah matahari terbit adalah dari sebelah...', options: ['Barat', 'Timur', 'Utara', 'Selatan'], correct: 1 },
+                { id: 'r2_3pa1', floor: 2, name: 'Kelas 3 PA 1', npc: 'Ustadz Taufik', x: 0, z: 7, w: 6.5, d: 5.5, isRest: false, challenge: 'Merapikan meja dan kursi', points: 130, question: 'Simbol sila ketiga Pancasila adalah...', options: ['Kepala Banteng', 'Pohon Beringin', 'Bintang', 'Rantai'], correct: 1 },
+                { id: 'r2_4pi1', floor: 2, name: 'Kelas 4 PI 1', npc: 'Ustadzah Ayu', x: 22, z: -6, w: 6.5, d: 5.5, isRest: false, challenge: 'Menghapus papan tulis', points: 140, question: 'Hewan pemakan tumbuhan disebut...', options: ['Karnivora', 'Herbivora', 'Omnivora', 'Insektivora'], correct: 1 },
+                { id: 'r2_4pi2', floor: 2, name: 'Kelas 4 PI 2', npc: 'Ustadzah Indah', x: 22, z: 0.5, w: 6.5, d: 5.5, isRest: false, challenge: 'Menyapu lantai kelas', points: 140, question: 'Alat musik angklung berasal dari daerah...', options: ['Jawa Timur', 'Jawa Barat', 'Bali', 'Sumatera Barat'], correct: 1 },
+                { id: 'r2_5pi1', floor: 2, name: 'Kelas 5 PI 1', npc: 'Ustadzah Tari', x: 22, z: 7, w: 6.5, d: 5.5, isRest: false, challenge: 'Mengepel lantai kelas', points: 150, question: 'KPK dari 4 dan 6 adalah...', options: ['8', '12', '18', '24'], correct: 1 },
+                { id: 'r2_5pi2', floor: 2, name: 'Kelas 5 PI 2', npc: 'Ustadzah Nadia', x: 22, z: 13.5, w: 6.5, d: 5.5, isRest: false, challenge: 'Merapikan meja dan kursi', points: 150, question: 'Perubahan wujud dari cair menjadi gas disebut...', options: ['Membeku', 'Menguap', 'Menyublim', 'Mengembun'], correct: 1 },
+                { id: 'r2_6pi', floor: 2, name: 'Kelas 6 PI', npc: 'Ustadzah Hani', x: 22, z: 20, w: 6.5, d: 5.5, isRest: false, challenge: 'Menghapus papan tulis', points: 170, question: 'Ibu kota Provinsi Jawa Timur adalah...', options: ['Malang', 'Surabaya', 'Gresik', 'Kediri'], correct: 1 },
+                { id: 'r2_ruang_guru', floor: 2, name: 'Ruang Guru SD YIMI', npc: 'Koordinator Guru', x: 2, z: 23, w: 10, d: 5.5, isRest: true, challenge: 'Merapikan meja dan kursi', points: 100, question: 'Guru adalah pahlawan tanpa...', options: ['Tanda jasa', 'Buku', 'Sekolah', 'Murid'], correct: 0 }
+            ];
+
+            return rawRooms.map(r => ({
+                ...r,
+                qImg: '',
+                optionImgs: ['', '', '', ''],
+                occupants: [],
+                completedBy: []
+            }));
+        }
+
+        function initialPeerStudents() {
+            return [
+                { id: 'peer_1', name: 'Aisyah (5 PI 1)', group: 'Kelompok Garuda', points: 280, floor: 1, x: -4, z: 11, uniform: 'blue', gender: 'girl' },
+                { id: 'peer_2', name: 'Zaidan (6 PA 1)', group: 'Kelompok Rajawali', points: 320, floor: 2, x: -15, z: 5, uniform: 'cream', gender: 'boy' },
+                { id: 'peer_3', name: 'Nabila (4 PI 1)', group: 'Kelompok Elang', points: 150, floor: 2, x: 16, z: -2, uniform: 'pramuka', gender: 'girl' },
+                { id: 'peer_4', name: 'Rafa (3 PA 2)', group: 'Kelompok Garuda', points: 130, floor: 1, x: 5, z: 13, uniform: 'blue', gender: 'boy' }
+            ];
+        }
+
+        const gameState = {
+            screen: 'cover',
+            role: 'student',
+            roomCode: 'YIMI2026',
+            phase: 'LOBBY',
+            volume: 0.7,
+            brightness: 100,
+            musicPlaying: false,
+            activeInteraction: null,
+            currentMissionRoom: null,
+            activeModeratorChatGroup: 'Kelompok Garuda',
+            groupTimerSeconds: 60,
+            groupTimerInterval: null,
+            player: {
+                id: 'usr_' + Math.random().toString(36).substring(2, 8),
+                name: 'Siswa SD YIMI',
+                email: '',
+                gender: 'boy',
+                uniform: 'blue',
+                group: 'Kelompok Garuda',
+                points: 0,
+                floor: 1,
+                x: 0,
+                y: 0,
+                z: 14,
+                rotY: Math.PI,
+                attempts: {},
+                completedRooms: []
+            },
+            groups: {
+                'Kelompok Garuda': {
+                    members: ['Aisyah (5 PI 1)', 'Rafa (3 PA 2)'],
+                    messages: [{ sender: 'Aisyah (5 PI 1)', text: 'Ayo semangat teman-teman kita cek Mading dekat kolam ikan dulu!' }]
+                },
+                'Kelompok Rajawali': {
+                    members: ['Zaidan (6 PA 1)'],
+                    messages: [{ sender: 'Zaidan (6 PA 1)', text: 'Siap menjelajah lantai 1 dan lantai 2!' }]
+                },
+                'Kelompok Elang': {
+                    members: ['Nabila (4 PI 1)'],
+                    messages: [{ sender: 'Nabila (4 PI 1)', text: 'Jangan lupa selesaikan challenge 8 detik sebelum minta soal ya.' }]
+                }
+            },
+            rooms: initialRoomsData(),
+            peers: initialPeerStudents(),
+            livePlayers: {}
+        };
+
+        // =========================================================================
+        // 2. AUDIO ENGINE CERIA (TONE.JS)
+        // =========================================================================
+        let bgmLoop = null;
+        let bgmSynth = null;
+
+        async function toggleMusic() {
+            const icon = document.getElementById('music-icon');
+            try {
+                if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                    await Tone.start();
+                }
+                if (!gameState.musicPlaying) {
+                    if (!bgmSynth && typeof Tone !== 'undefined') {
+                        bgmSynth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: { type: 'triangle' },
+                            envelope: { attack: 0.02, decay: 0.25, sustain: 0.15, release: 0.6 }
+                        }).toDestination();
+                        bgmSynth.volume.value = -10;
+
+                        const notes = ['C5', 'E5', 'G5', 'A5', 'G5', 'E5', 'D5', 'F5', 'A5', 'G5', 'E5', 'C5'];
+                        let step = 0;
+                        Tone.Transport.bpm.value = 128;
+                        bgmLoop = new Tone.Loop((time) => {
+                            const note = notes[step % notes.length];
+                            bgmSynth.triggerAttackRelease(note, '8n', time);
+                            step++;
+                        }, '8n').start(0);
+                    }
+                    if (typeof Tone !== 'undefined') Tone.Transport.start();
+                    gameState.musicPlaying = true;
+                    icon.className = 'fas fa-music text-lg sm:text-xl text-emerald-600 animate-bounce';
+                    showToast('Musik ceria SCHOOLVERSE dinyalakan!', 'info');
+                } else {
+                    if (typeof Tone !== 'undefined') Tone.Transport.pause();
+                    gameState.musicPlaying = false;
+                    icon.className = 'fas fa-volume-mute text-lg sm:text-xl';
+                }
+            } catch (e) {}
+        }
+
+        function playSfx(type) {
+            if (gameState.volume <= 0 || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                const synth = new Tone.Synth().toDestination();
+                synth.volume.value = -12;
+                if (type === 'click') synth.triggerAttackRelease('G5', '32n');
+                else if (type === 'jump') synth.triggerAttackRelease('C5', '16n');
+                else if (type === 'success') {
+                    synth.triggerAttackRelease('C5', '16n');
+                    setTimeout(() => synth.triggerAttackRelease('E5', '16n'), 90);
+                    setTimeout(() => synth.triggerAttackRelease('G5', '8n'), 180);
+                } else if (type === 'error') {
+                    synth.triggerAttackRelease('A3', '8n');
+                }
+            } catch (e) {}
+        }
+
+        function updateVolume(val) {
+            gameState.volume = Number(val) / 100;
+            document.getElementById('setting-vol-label').innerText = `${val}%`;
+            if (bgmSynth && typeof Tone !== 'undefined') {
+                bgmSynth.volume.value = val == 0 ? -Infinity : -25 + (val / 100) * 20;
+            }
+        }
+
+        function updateBrightness(val) {
+            gameState.brightness = Number(val);
+            document.getElementById('setting-bright-label').innerText = `${val}%`;
+            document.getElementById('game-canvas-container').style.filter = `brightness(${val}%)`;
+        }
+
+        // =========================================================================
+        // 3. MULTI-USER REAL-TIME SYNC ENGINE (LINTAS PERANGKAT / HP / LAPTOP)
+        // =========================================================================
+        const syncChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('schoolverse_yimi_sync_v1') : null;
+        const SHARED_STORAGE_KEY = 'schoolverse_yimi_shared_state_v1';
+        let netPeer = null;
+        let hostConnections = [];
+        let clientConn = null;
+        let isActingAsRelayHost = false;
+        let lastNetPosBroadcast = 0;
+        let heartbeatInterval = null;
+
+        function getHostPeerId(code) {
+            return 'schoolverse-sdyimi-host-' + String(code || 'YIMI2026').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        }
+
+        function updateOnlineCounterUI() {
+            const countEl = document.getElementById('hud-online-count');
+            if (!countEl) return;
+            const now = Date.now();
+            const activePeers = Object.values(gameState.livePlayers).filter(p => (now - (p.lastSeen || 0)) < 45000);
+            const totalOnline = Math.max(1, activePeers.length + (gameState.role === 'teacher' ? 1 : 0));
+            countEl.innerText = `${totalOnline} Online`;
+        }
+
+        function setupHostPeerListeners(peerInstance) {
+            isActingAsRelayHost = true;
+            peerInstance.on('connection', (conn) => {
+                hostConnections.push(conn);
+                conn.on('open', () => {
+                    conn.send(buildFullSyncPayload('SYNC_STATE'));
+                });
+                conn.on('data', (data) => {
+                    applyIncomingSyncPayload(data);
+                    hostConnections.forEach(c => {
+                        if (c !== conn && c.open) {
+                            try { c.send(data); } catch (e) {}
+                        }
+                    });
+                });
+                conn.on('close', () => {
+                    hostConnections = hostConnections.filter(c => c !== conn);
+                    updateOnlineCounterUI();
+                });
+            });
+        }
+
+        function connectAsClientToHost(hostId) {
+            isActingAsRelayHost = false;
+            const conn = netPeer.connect(hostId, { reliable: true });
+            clientConn = conn;
+            conn.on('open', () => {
+                showToast(`Terhubung ke Ruang Bersama (${gameState.roomCode})!`, 'info');
+                conn.send(buildFullSyncPayload('PLAYER_JOINED'));
+                broadcastPlayerPositionFast();
+                updateOnlineCounterUI();
+            });
+            conn.on('data', (data) => {
+                applyIncomingSyncPayload(data);
+            });
+            conn.on('close', () => {
+                clientConn = null;
+                setTimeout(() => {
+                    if (gameState.screen === 'playing') initMultiplayerNetwork();
+                }, 2000);
+            });
+        }
+
+        function initMultiplayerNetwork() {
+            if (typeof Peer === 'undefined') return;
+            if (netPeer) {
+                try { netPeer.destroy(); } catch (e) {}
+                netPeer = null;
+            }
+            hostConnections = [];
+            clientConn = null;
+            isActingAsRelayHost = false;
+
+            const hostId = getHostPeerId(gameState.roomCode);
+
+            if (gameState.role === 'teacher') {
+                netPeer = new Peer(hostId);
+                netPeer.on('open', () => {
+                    showToast(`Ruang Kelas Live Aktif! Kode: ${gameState.roomCode}`, 'info');
+                    setupHostPeerListeners(netPeer);
+                    updateOnlineCounterUI();
+                });
+                netPeer.on('error', (err) => {
+                    if (err && err.type === 'unavailable-id') {
+                        // Jika sudah ada relay siswa sementara, bergabung sebagai klien dengan hak moderator penuh
+                        netPeer = new Peer();
+                        netPeer.on('open', () => connectAsClientToHost(hostId));
+                    }
+                });
+            } else {
+                // Coba masuk sebagai klien ke host yang sudah ada; jika belum ada host, otomatis jadi relay sementara
+                netPeer = new Peer();
+                netPeer.on('open', () => {
+                    connectAsClientToHost(hostId);
+                });
+                netPeer.on('error', (err) => {
+                    if (err && err.type === 'peer-unavailable') {
+                        try { netPeer.destroy(); } catch (e) {}
+                        netPeer = new Peer(hostId);
+                        netPeer.on('open', () => {
+                            setupHostPeerListeners(netPeer);
+                            showToast(`Ruang Sesi (${gameState.roomCode}) siap menampung pemain lain!`, 'info');
+                        });
+                        netPeer.on('error', () => {
+                            netPeer = new Peer();
+                            netPeer.on('open', () => connectAsClientToHost(hostId));
+                        });
+                    }
+                });
+            }
+
+            if (heartbeatInterval) clearInterval(heartbeatInterval);
+            heartbeatInterval = setInterval(() => {
+                if (gameState.screen === 'playing') {
+                    broadcastSharedState('HEARTBEAT');
+                    if (gameState.role === 'teacher' && !document.getElementById('modal-moderator').classList.contains('hidden')) {
+                        refreshModeratorData();
+                    }
+                }
+            }, 4000);
+        }
+
+        function updateOnlineCounterUI() {
+            const countEl = document.getElementById('hud-online-count');
+            if (!countEl) return;
+            const now = Date.now();
+            const activePeers = Object.values(gameState.livePlayers).filter(p => (now - (p.lastSeen || 0)) < 35000);
+            const totalOnline = Math.max(1, activePeers.length + (gameState.role === 'teacher' ? 1 : 0));
+            countEl.innerText = `${totalOnline} Online`;
+        }
+
+        function initMultiplayerNetwork() {
+            if (typeof Peer === 'undefined') return;
+            if (netPeer) {
+                try { netPeer.destroy(); } catch (e) {}
+                netPeer = null;
+            }
+            hostConnections = [];
+            clientConn = null;
+
+            const hostId = getHostPeerId(gameState.roomCode);
+
+            if (gameState.role === 'teacher') {
+                netPeer = new Peer(hostId);
+                netPeer.on('open', () => {
+                    showToast(`Server Kelas Online Aktif! Kode: ${gameState.roomCode}`, 'info');
+                    updateOnlineCounterUI();
+                });
+                netPeer.on('connection', (conn) => {
+                    hostConnections.push(conn);
+                    conn.on('open', () => {
+                        conn.send(buildFullSyncPayload('SYNC_STATE'));
+                    });
+                    conn.on('data', (data) => {
+                        applyIncomingSyncPayload(data);
+                        // Relay pembaruan dari satu siswa ke seluruh siswa lainnya
+                        hostConnections.forEach(c => {
+                            if (c !== conn && c.open) {
+                                try { c.send(data); } catch (e) {}
+                            }
+                        });
+                    });
+                    conn.on('close', () => {
+                        hostConnections = hostConnections.filter(c => c !== conn);
+                        updateOnlineCounterUI();
+                    });
+                });
+            } else {
+                netPeer = new Peer();
+                netPeer.on('open', () => {
+                    const conn = netPeer.connect(hostId, { reliable: true });
+                    clientConn = conn;
+                    conn.on('open', () => {
+                        showToast(`Terhubung ke Kelas Online (${gameState.roomCode})!`, 'info');
+                        conn.send(buildFullSyncPayload('PLAYER_JOINED'));
+                        updateOnlineCounterUI();
+                    });
+                    conn.on('data', (data) => {
+                        applyIncomingSyncPayload(data);
+                    });
+                    conn.on('close', () => {
+                        clientConn = null;
+                    });
+                });
+            }
+        }
+
+        function buildFullSyncPayload(eventType = 'SYNC_STATE') {
+            if (gameState.screen === 'playing' && gameState.role === 'student') {
+                gameState.livePlayers[gameState.player.id] = {
+                    id: gameState.player.id,
+                    name: gameState.player.name,
+                    group: gameState.player.group,
+                    points: gameState.player.points,
+                    floor: gameState.player.floor,
+                    x: gameState.player.x,
+                    z: gameState.player.z,
+                    rotY: gameState.player.rotY,
+                    uniform: gameState.player.uniform,
+                    gender: gameState.player.gender,
+                    missions: gameState.player.completedRooms.length,
+                    lastSeen: Date.now()
+                };
+            }
+
+            return {
+                type: eventType,
+                senderId: gameState.player.id,
+                roomCode: gameState.roomCode,
+                phase: gameState.phase,
+                groups: gameState.groups,
+                livePlayers: gameState.livePlayers,
+                roomsSummary: gameState.rooms.map(r => ({
+                    id: r.id,
+                    name: r.name,
+                    npc: r.npc,
+                    isRest: r.isRest,
+                    challenge: r.challenge,
+                    points: r.points,
+                    question: r.question,
+                    qImg: r.qImg || '',
+                    options: r.options,
+                    optionImgs: r.optionImgs || ['', '', '', ''],
+                    correct: r.correct,
+                    occupants: r.occupants,
+                    completedBy: r.completedBy
+                })),
+                updatedAt: Date.now()
+            };
+        }
+
+        function sendToNetworkPeers(payload) {
+            if (isActingAsRelayHost || gameState.role === 'teacher') {
+                hostConnections.forEach(conn => {
+                    if (conn && conn.open) {
+                        try { conn.send(payload); } catch (e) {}
+                    }
+                });
+            }
+            if (clientConn && clientConn.open) {
+                try { clientConn.send(payload); } catch (e) {}
+            }
+        }
+
+        function broadcastSharedState(eventType = 'SYNC_STATE') {
+            try {
+                const payload = buildFullSyncPayload(eventType);
+                localStorage.setItem(SHARED_STORAGE_KEY, JSON.stringify(payload));
+                if (syncChannel) syncChannel.postMessage(payload);
+                sendToNetworkPeers(payload);
+                updateOnlineCounterUI();
+            } catch (e) {}
+        }
+
+        function broadcastPlayerPositionFast() {
+            if (gameState.screen !== 'playing' || gameState.role !== 'student') return;
+            const posMsg = {
+                type: 'POS_UPDATE',
+                senderId: gameState.player.id,
+                player: {
+                    id: gameState.player.id,
+                    name: gameState.player.name,
+                    group: gameState.player.group,
+                    points: gameState.player.points,
+                    floor: gameState.player.floor,
+                    x: gameState.player.x,
+                    z: gameState.player.z,
+                    rotY: gameState.player.rotY,
+                    uniform: gameState.player.uniform,
+                    gender: gameState.player.gender,
+                    lastSeen: Date.now()
+                }
+            };
+            if (syncChannel) syncChannel.postMessage(posMsg);
+            sendToNetworkPeers(posMsg);
+        }
+
+        function broadcastActionEvent(action, extra = {}) {
+            try {
+                const msg = { type: 'ACTION_EVENT', action, senderId: gameState.player.id, roomCode: gameState.roomCode, ...extra };
+                if (syncChannel) syncChannel.postMessage(msg);
+                localStorage.setItem(SHARED_STORAGE_KEY + '_event', JSON.stringify({ ...msg, ts: Date.now() }));
+                sendToNetworkPeers(msg);
+            } catch (e) {}
+        }
+
+        function applyIncomingSyncPayload(data) {
+            if (!data || data.senderId === gameState.player.id) return;
+
+            if (data.type === 'POS_UPDATE' && data.player) {
+                gameState.livePlayers[data.player.id] = { ...data.player, lastSeen: Date.now() };
+                syncLivePlayerMeshes();
+                updateOnlineCounterUI();
+                return;
+            }
+
+            if (data.type === 'ACTION_EVENT') {
+                if (data.action === 'ANNOUNCEMENT') {
+                    triggerTeacherAnnouncement(data.sender, data.text);
+                } else if (data.action === 'START_GROUP_TIMER') {
+                    startLocalGroupCountdown(data.seconds || 60);
+                } else if (data.action === 'START_EXPLORATION_CD') {
+                    runLocalExplorationCountdown(data.sender);
+                } else if (data.action === 'END_GAME') {
+                    gameState.phase = 'ENDED';
+                    document.getElementById('hud-phase-text').innerText = 'PERMAINAN SELESAI: Lihat Peringkat Akhir!';
+                    triggerTeacherAnnouncement(data.sender, 'Waktu penjelajahan telah berakhir! Terima kasih anak-anak hebat SD YIMI.');
+                    openModal('modal-leaderboard');
+                }
+                return;
+            }
+
+            if (data.roomCode) {
+                gameState.roomCode = data.roomCode;
+                const codeInput = document.getElementById('student-room-code');
+                const modCodeInput = document.getElementById('mod-active-room-code');
+                if (codeInput && gameState.screen === 'cover') codeInput.value = data.roomCode;
+                if (modCodeInput) modCodeInput.value = data.roomCode;
+            }
+
+            if (data.phase && gameState.phase !== data.phase) {
+                gameState.phase = data.phase;
+                if (data.phase === 'EXPLORING') {
+                    document.getElementById('hud-phase-text').innerText = 'PENJELAJAHAN AKTIF: Kunjungi Kelas & Kumpulkan Poin!';
+                }
+            }
+
+            if (data.groups) {
+                gameState.groups = data.groups;
+                if (!document.getElementById('modal-group').classList.contains('hidden')) {
+                    renderGroupModal();
+                }
+            }
+
+            if (data.livePlayers) {
+                const now = Date.now();
+                Object.keys(data.livePlayers).forEach(pid => {
+                    if (pid !== gameState.player.id && (now - data.livePlayers[pid].lastSeen < 45000)) {
+                        gameState.livePlayers[pid] = data.livePlayers[pid];
+                    }
+                });
+                syncLivePlayerMeshes();
+                updateOnlineCounterUI();
+            }
+
+            if (Array.isArray(data.roomsSummary)) {
+                data.roomsSummary.forEach(sr => {
+                    const localRoom = gameState.rooms.find(r => r.id === sr.id);
+                    if (localRoom) {
+                        localRoom.name = sr.name;
+                        localRoom.npc = sr.npc;
+                        localRoom.isRest = sr.isRest;
+                        localRoom.challenge = sr.challenge;
+                        localRoom.points = sr.points;
+                        localRoom.question = sr.question;
+                        localRoom.qImg = sr.qImg || '';
+                        localRoom.options = sr.options;
+                        localRoom.optionImgs = sr.optionImgs || ['', '', '', ''];
+                        localRoom.correct = sr.correct;
+                        localRoom.occupants = sr.occupants || [];
+                        localRoom.completedBy = sr.completedBy || [];
+                        updateDoorIndicator(localRoom);
+                    }
+                });
+            }
+        }
+
+        let livePlayerMeshMap = {};
+        function syncLivePlayerMeshes() {
+            if (!scene) return;
+            Object.keys(gameState.livePlayers).forEach(pid => {
+                if (pid === gameState.player.id) return;
+                const lp = gameState.livePlayers[pid];
+                if (!livePlayerMeshMap[pid]) {
+                    const meshObj = createCharacterMesh(lp.name, lp.uniform || 'blue', lp.gender || 'boy', false);
+                    scene.add(meshObj.group);
+                    livePlayerMeshMap[pid] = meshObj;
+                }
+                livePlayerMeshMap[pid].group.position.set(lp.x, lp.floor === 1 ? 0 : FLOOR2_Y, lp.z);
+                if (typeof lp.rotY === 'number') {
+                    livePlayerMeshMap[pid].group.rotation.y = lp.rotY;
+                }
+            });
+        }
+
+        if (syncChannel) {
+            syncChannel.onmessage = (ev) => applyIncomingSyncPayload(ev.data);
+        }
+        window.addEventListener('storage', (ev) => {
+            if (ev.key === SHARED_STORAGE_KEY && ev.newValue) {
+                try { applyIncomingSyncPayload(JSON.parse(ev.newValue)); } catch (e) {}
+            } else if (ev.key === SHARED_STORAGE_KEY + '_event' && ev.newValue) {
+                try { applyIncomingSyncPayload(JSON.parse(ev.newValue)); } catch (e) {}
+            }
+        });
+
+        // =========================================================================
+        // 4. THREE.JS 3D ENVIRONMENT, KARAKTER SISWA & GURU SD YIMI
+        // =========================================================================
+        let scene, camera, renderer;
+        let playerMeshObj = null;
+        let peerMeshes = [];
+        let coverChars = [];
+        let interactiveNodes = [];
+        let keys = {};
+        let playerVelY = 0;
+        let isGrounded = true;
+        let minimapMode = 'normal';
+
+        let cameraYawOffset = 0;
+        let cameraPitchAngle = 0.28;
+        let cameraDistance = 6.2;
+        let isDraggingCamera = false;
+        let lastPointerX = 0;
+        let lastPointerY = 0;
+        let waypointLine = null;
+        let targetWaypoint = null;
+
+        function createPlaidTexture(baseColor, stripeColor1, stripeColor2) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = baseColor;
+            ctx.fillRect(0, 0, 64, 64);
+            ctx.fillStyle = stripeColor1;
+            for (let i = 0; i < 64; i += 16) {
+                ctx.fillRect(i, 0, 4, 64);
+                ctx.fillRect(0, i, 64, 4);
+            }
+            ctx.fillStyle = stripeColor2;
+            for (let i = 8; i < 64; i += 16) {
+                ctx.fillRect(i, 0, 2, 64);
+                ctx.fillRect(0, i, 64, 2);
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        function createMaroonMarbleTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#d48c94';
+            ctx.fillRect(0, 0, 64, 64);
+            ctx.strokeStyle = '#f8d7da';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 8; i++) {
+                ctx.beginPath();
+                ctx.moveTo(0, i * 8);
+                ctx.bezierCurveTo(20, i * 8 + 6, 40, i * 8 - 6, 64, i * 8 + 2);
+                ctx.stroke();
+            }
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createTextSprite(text, bgColor = 'rgba(15, 23, 42, 0.85)', textColor = '#ffffff', scaleW = 3.2, scaleH = 0.8) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = bgColor;
+            ctx.beginPath();
+            ctx.roundRect(12, 16, 488, 96, 28);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+
+            ctx.fillStyle = textColor;
+            ctx.font = 'bold 34px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 256, 66);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(scaleW, scaleH, 1);
+            return sprite;
+        }
+
+        function createCharacterMesh(name, uniformType = 'blue', gender = 'boy', isTeacher = false) {
+            const group = new THREE.Group();
+            const skinMat = new THREE.MeshLambertMaterial({ color: 0xfad2b4 });
+            const darkHairMat = new THREE.MeshLambertMaterial({ color: 0x2b1b12 });
+
+            let shirtMat, vestMat, pantsMat, shoeMat, hijabMat, backpackMat;
+
+            if (isTeacher) {
+                if (gender === 'boy') {
+                    shirtMat = new THREE.MeshLambertMaterial({ color: 0xb84a27 });
+                    vestMat = shirtMat;
+                    pantsMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+                    shoeMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+                } else {
+                    shirtMat = new THREE.MeshLambertMaterial({ color: 0x7f1d1d });
+                    vestMat = shirtMat;
+                    pantsMat = new THREE.MeshLambertMaterial({ color: 0x7f1d1d });
+                    shoeMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+                    hijabMat = new THREE.MeshLambertMaterial({ map: createMaroonMarbleTexture() });
+                }
+            } else {
+                if (uniformType === 'blue') {
+                    shirtMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+                    vestMat = new THREE.MeshLambertMaterial({ map: createPlaidTexture('#2563eb', '#60a5fa', '#1e3a8a') });
+                    pantsMat = new THREE.MeshLambertMaterial({ color: 0x1e3a8a });
+                    shoeMat = new THREE.MeshLambertMaterial({ color: 0x3f2312 });
+                    hijabMat = new THREE.MeshLambertMaterial({ color: 0xbae6fd });
+                    backpackMat = new THREE.MeshLambertMaterial({ color: 0x0d9488 });
+                } else if (uniformType === 'cream') {
+                    shirtMat = new THREE.MeshLambertMaterial({ color: 0xfef3c7 });
+                    vestMat = new THREE.MeshLambertMaterial({ map: createPlaidTexture('#e7d3a8', '#b45309', '#92400e') });
+                    pantsMat = new THREE.MeshLambertMaterial({ color: 0x78716c });
+                    shoeMat = new THREE.MeshLambertMaterial({ color: 0x451a03 });
+                    hijabMat = new THREE.MeshLambertMaterial({ color: 0xd6c79c });
+                    backpackMat = new THREE.MeshLambertMaterial({ color: 0xea580c });
+                } else {
+                    shirtMat = new THREE.MeshLambertMaterial({ color: 0xb48456 });
+                    vestMat = new THREE.MeshLambertMaterial({ color: 0x9a6b3e });
+                    pantsMat = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
+                    shoeMat = new THREE.MeshLambertMaterial({ color: 0x1c1917 });
+                    hijabMat = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
+                    backpackMat = new THREE.MeshLambertMaterial({ color: 0x365314 });
+                }
+            }
+
+            let leftLeg = null, rightLeg = null;
+            if (gender === 'girl') {
+                const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.44, 0.72, 12), pantsMat);
+                skirt.position.y = 0.48;
+                skirt.castShadow = true;
+                group.add(skirt);
+            } else {
+                leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.65, 0.24), pantsMat);
+                leftLeg.position.set(-0.14, 0.42, 0);
+                leftLeg.castShadow = true;
+                rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.65, 0.24), pantsMat);
+                rightLeg.position.set(0.14, 0.42, 0);
+                rightLeg.castShadow = true;
+                group.add(leftLeg, rightLeg);
+            }
+
+            const leftShoe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.34), shoeMat);
+            leftShoe.position.set(-0.14, 0.07, 0.04);
+            const rightShoe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.34), shoeMat);
+            rightShoe.position.set(0.14, 0.07, 0.04);
+            group.add(leftShoe, rightShoe);
+
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.68, 0.36), vestMat);
+            torso.position.y = 1.08;
+            torso.castShadow = true;
+            group.add(torso);
+
+            if (!isTeacher) {
+                if (uniformType === 'pramuka') {
+                    const scarf = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.32, 4), new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
+                    scarf.position.set(0, 1.28, 0.19);
+                    scarf.rotation.x = Math.PI;
+                    group.add(scarf);
+                } else {
+                    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.28, 0.05), new THREE.MeshLambertMaterial({ color: 0x1e3a8a }));
+                    tie.position.set(0, 1.22, 0.19);
+                    group.add(tie);
+                }
+
+                const bag = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.52, 0.22), backpackMat);
+                bag.position.set(0, 1.1, -0.27);
+                bag.castShadow = true;
+                group.add(bag);
+            }
+
+            const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.56, 0.2), shirtMat);
+            leftArm.position.set(-0.42, 1.08, 0);
+            const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.56, 0.2), shirtMat);
+            rightArm.position.set(0.42, 1.08, 0);
+            group.add(leftArm, rightArm);
+
+            if (isTeacher) {
+                if (gender === 'boy') {
+                    const book = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.38, 0.28), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+                    book.position.set(0.48, 0.85, 0.12);
+                    group.add(book);
+                } else {
+                    const board = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.36, 0.26), new THREE.MeshLambertMaterial({ color: 0x92400e }));
+                    board.position.set(-0.48, 0.85, 0.12);
+                    group.add(board);
+                }
+            }
+
+            const headGroup = new THREE.Group();
+            headGroup.position.y = 1.76;
+
+            const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.62, 0.6), skinMat);
+            headMesh.castShadow = true;
+            headGroup.add(headMesh);
+
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1e1b18 });
+            const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 0.04), eyeMat);
+            eyeL.position.set(-0.14, 0.02, 0.3);
+            const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 0.04), eyeMat);
+            eyeR.position.set(0.14, 0.02, 0.3);
+            const blushMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+            const blushL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.05, 0.03), blushMat);
+            blushL.position.set(-0.2, -0.08, 0.3);
+            const blushR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.05, 0.03), blushMat);
+            blushR.position.set(0.2, -0.08, 0.3);
+            headGroup.add(eyeL, eyeR, blushL, blushR);
+
+            if (gender === 'boy') {
+                const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.22, 0.64), darkHairMat);
+                hairTop.position.set(0, 0.28, 0);
+                const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.45, 0.18), darkHairMat);
+                hairBack.position.set(0, 0.08, -0.26);
+                headGroup.add(hairTop, hairBack);
+
+                if (isTeacher) {
+                    const peci = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.3, 0.64), new THREE.MeshLambertMaterial({ color: 0x0f172a }));
+                    peci.position.set(0, 0.42, 0);
+                    const emblem = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.03), new THREE.MeshBasicMaterial({ color: 0x10b981 }));
+                    emblem.position.set(0, 0.42, 0.325);
+                    headGroup.add(peci, emblem);
+
+                    const frameMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+                    const glassL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.03), frameMat);
+                    glassL.position.set(-0.14, 0.02, 0.315);
+                    const glassR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.03), frameMat);
+                    glassR.position.set(0.14, 0.02, 0.315);
+                    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, 0.03), frameMat);
+                    bridge.position.set(0, 0.04, 0.315);
+                    headGroup.add(glassL, glassR, bridge);
+                }
+            } else {
+                const hijabTop = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.72, 0.68), hijabMat);
+                hijabTop.position.set(0, 0.04, -0.04);
+                const hijabDrape = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.48, 0.48, 6), hijabMat);
+                hijabDrape.position.set(0, -0.46, 0.02);
+                headGroup.add(hijabTop, hijabDrape);
+
+                if (isTeacher) {
+                    const brooch = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+                    brooch.position.set(0, -0.36, 0.36);
+                    headGroup.add(brooch);
+                }
+            }
+
+            group.add(headGroup);
+
+            const badgeColor = isTeacher ? 'rgba(6, 95, 70, 0.92)' : 'rgba(15, 23, 42, 0.85)';
+            const textColor = isTeacher ? '#fde047' : '#ffffff';
+            const label = createTextSprite(name, badgeColor, textColor, 3.0, 0.72);
+            label.position.y = 2.65;
+            group.add(label);
+
+            return { group, leftArm, rightArm, leftLeg, rightLeg, headGroup };
+        }
+
+        function init3DScene() {
+            const container = document.getElementById('game-canvas-container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87ceeb);
+            scene.fog = new THREE.FogExp2(0x87ceeb, 0.008);
+
+            camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 200);
+            camera.position.set(0, 6.5, 25);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.innerHTML = '';
+            container.appendChild(renderer.domElement);
+
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x475569, 0.85);
+            hemiLight.position.set(0, 40, 0);
+            scene.add(hemiLight);
+
+            const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.9);
+            dirLight.position.set(22, 42, 25);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 2048;
+            dirLight.shadow.mapSize.height = 2048;
+            dirLight.shadow.camera.near = 1;
+            dirLight.shadow.camera.far = 110;
+            const d = 40;
+            dirLight.shadow.camera.left = -d;
+            dirLight.shadow.camera.right = d;
+            dirLight.shadow.camera.top = d;
+            dirLight.shadow.camera.bottom = -d;
+            scene.add(dirLight);
+
+            build3DSchool();
+
+            // Mascot Characters on Cover Screen
+            const mascotBoy = createCharacterMesh('Siswa SD YIMI', 'blue', 'boy', false);
+            mascotBoy.group.position.set(-2.2, 0, 16);
+            scene.add(mascotBoy.group);
+
+            const mascotGirl = createCharacterMesh('Siswi SD YIMI', 'cream', 'girl', false);
+            mascotGirl.group.position.set(2.2, 0, 16);
+            scene.add(mascotGirl.group);
+
+            coverChars = [mascotBoy, mascotGirl];
+
+            // Peer Students
+            gameState.peers.forEach(p => {
+                const pm = createCharacterMesh(p.name, p.uniform, p.gender, false);
+                pm.group.position.set(p.x, p.floor === 1 ? 0 : FLOOR2_Y, p.z);
+                scene.add(pm.group);
+                peerMeshes.push({ data: p, mesh: pm });
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            window.addEventListener('keydown', (e) => {
+                keys[e.code] = true;
+                if (e.code === 'Space' && gameState.screen === 'playing') triggerJump();
+                if (e.code === 'KeyE' && gameState.screen === 'playing' && gameState.activeInteraction) {
+                    triggerContextInteraction();
+                }
+            });
+            window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+            // Interactive Precision 360-Degree Camera Drag (Mouse & Touch)
+            const domEl = renderer.domElement;
+            domEl.addEventListener('mousedown', (e) => {
+                isDraggingCamera = true;
+                lastPointerX = e.clientX;
+                lastPointerY = e.clientY;
+            });
+            window.addEventListener('mouseup', () => { isDraggingCamera = false; });
+            window.addEventListener('mousemove', (e) => {
+                if (!isDraggingCamera || gameState.screen !== 'playing') return;
+                const deltaX = e.clientX - lastPointerX;
+                const deltaY = e.clientY - lastPointerY;
+                lastPointerX = e.clientX;
+                lastPointerY = e.clientY;
+                cameraYawOffset -= deltaX * 0.007;
+                cameraPitchAngle = Math.max(-0.15, Math.min(1.15, cameraPitchAngle + deltaY * 0.006));
+            });
+            domEl.addEventListener('wheel', (e) => {
+                if (gameState.screen !== 'playing') return;
+                cameraDistance = Math.max(3.2, Math.min(14.0, cameraDistance + e.deltaY * 0.005));
+            }, { passive: true });
+            domEl.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isDraggingCamera = true;
+                    lastPointerX = e.touches[0].clientX;
+                    lastPointerY = e.touches[0].clientY;
+                }
+            }, { passive: true });
+            window.addEventListener('touchend', () => { isDraggingCamera = false; });
+            window.addEventListener('touchmove', (e) => {
+                if (!isDraggingCamera || gameState.screen !== 'playing' || e.touches.length !== 1) return;
+                const deltaX = e.touches[0].clientX - lastPointerX;
+                const deltaY = e.touches[0].clientY - lastPointerY;
+                lastPointerX = e.touches[0].clientX;
+                lastPointerY = e.touches[0].clientY;
+                cameraYawOffset -= deltaX * 0.008;
+                cameraPitchAngle = Math.max(-0.15, Math.min(1.15, cameraPitchAngle + deltaY * 0.007));
+            }, { passive: true });
+
+            animate();
+        }
+
+        function build3DSchool() {
+            // Ground / Lapangan SD YIMI
+            const groundGeo = new THREE.BoxGeometry(64, 0.6, 68);
+            const groundMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0 });
+            const ground = new THREE.Mesh(groundGeo, groundMat);
+            ground.position.set(0, -0.3, 0);
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            // Lapangan Upacara (Lobby)
+            const court = new THREE.Mesh(
+                new THREE.BoxGeometry(24, 0.05, 18),
+                new THREE.MeshLambertMaterial({ color: 0x38bdf8 })
+            );
+            court.position.set(0, 0.03, 12);
+            court.receiveShadow = true;
+            scene.add(court);
+
+            const lobbyLabel = createTextSprite('LAPANGAN SD YIMI (LOBBY)', 'rgba(3, 105, 161, 0.9)', '#ffffff', 5.5, 1.1);
+            lobbyLabel.position.set(0, 3.8, 12);
+            scene.add(lobbyLabel);
+
+            // Gerbang Utama SD YIMI
+            const gatePillarMat = new THREE.MeshLambertMaterial({ color: 0x065f46 });
+            const pLeft = new THREE.Mesh(new THREE.BoxGeometry(1.4, 4.5, 1.4), gatePillarMat);
+            pLeft.position.set(-7, 2.25, 31);
+            const pRight = new THREE.Mesh(new THREE.BoxGeometry(1.4, 4.5, 1.4), gatePillarMat);
+            pRight.position.set(7, 2.25, 31);
+            const gateArch = new THREE.Mesh(new THREE.BoxGeometry(15.6, 1.2, 1.6), new THREE.MeshLambertMaterial({ color: 0xf59e0b }));
+            gateArch.position.set(0, 4.8, 31);
+            const gateBanner = createTextSprite('SD YIMI FULL DAY SCHOOL GRESIK', 'rgba(6, 78, 59, 0.95)', '#fde047', 8.5, 1.2);
+            gateBanner.position.set(0, 5.8, 31);
+            scene.add(pLeft, pRight, gateArch, gateBanner);
+
+            // Kolam Ikan Lantai 1
+            const pond = new THREE.Mesh(
+                new THREE.BoxGeometry(10, 0.45, 3.6),
+                new THREE.MeshLambertMaterial({ color: 0x0284c7 })
+            );
+            pond.position.set(1, 0.22, 1.5);
+            scene.add(pond);
+
+            // Mading Lantai 1 (Dekat Kolam Ikan)
+            buildMadingBoard(-5.2, 0, 1.5, 1, 'Mading Lantai 1');
+
+            // Lantai 2 Deck & Atrium Opening
+            const floor2Mat = new THREE.MeshLambertMaterial({ color: 0xf1f5f9, side: THREE.DoubleSide });
+            const deckNorth = new THREE.Mesh(new THREE.BoxGeometry(60, 0.5, 34), floor2Mat);
+            deckNorth.position.set(0, FLOOR2_Y - 0.25, -14);
+            deckNorth.receiveShadow = true;
+            const deckSouth = new THREE.Mesh(new THREE.BoxGeometry(60, 0.5, 14), floor2Mat);
+            deckSouth.position.set(0, FLOOR2_Y - 0.25, 24);
+            deckSouth.receiveShadow = true;
+            const deckWest = new THREE.Mesh(new THREE.BoxGeometry(17, 0.5, 24), floor2Mat);
+            deckWest.position.set(-21.5, FLOOR2_Y - 0.25, 10);
+            const deckEast = new THREE.Mesh(new THREE.BoxGeometry(17, 0.5, 24), floor2Mat);
+            deckEast.position.set(21.5, FLOOR2_Y - 0.25, 10);
+            scene.add(deckNorth, deckSouth, deckWest, deckEast);
+
+            // Mading Lantai 2 (Depan Kelas 3 PA 2 & 3 PA 1)
+            buildMadingBoard(-2, FLOOR2_Y, 13.5, 2, 'Mading Lantai 2');
+
+            // Tangga Realistis 1: Dekat 2 PA 2 (Lt.1) <-> Dekat 6 PA 1 (Lt.2)
+            buildRealisticStairs(-18.5, 6, 1, 2, 'Tangga 2 PA 2 ↔ 6 PA 1');
+
+            // Tangga Realistis 2: Sebelah 2 PA 1 (Lt.1) <-> Sebelah 4 PI 1 (Lt.2)
+            buildRealisticStairs(15.5, -5, 1, 2, 'Tangga 2 PA 1 ↔ 4 PI 1');
+
+            // Pepohonan Rindang di Halaman Sekolah
+            const treeSpots = [[-15, 22], [15, 22], [-15, 4], [15, 14]];
+            treeSpots.forEach(([tx, tz]) => {
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 2.6, 8), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+                trunk.position.set(tx, 1.3, tz);
+                const leaves = new THREE.Mesh(new THREE.DodecahedronGeometry(1.9, 1), new THREE.MeshLambertMaterial({ color: 0x16a34a }));
+                leaves.position.set(tx, 3.4, tz);
+                scene.add(trunk, leaves);
+            });
+
+            // Bangun Seluruh Ruangan Lantai 1 & 2
+            gameState.rooms.forEach(room => build3DRoom(room));
+        }
+
+        function buildMadingBoard(x, y, z, floor, labelText) {
+            const group = new THREE.Group();
+            group.position.set(x, y, z);
+
+            const postMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+            const postL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.4, 0.2), postMat);
+            postL.position.set(-1.3, 1.2, 0);
+            const postR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.4, 0.2), postMat);
+            postR.position.set(1.3, 1.2, 0);
+
+            const board = new THREE.Mesh(
+                new THREE.BoxGeometry(2.8, 1.6, 0.16),
+                new THREE.MeshLambertMaterial({ color: 0xf59e0b })
+            );
+            board.position.set(0, 1.65, 0);
+
+            const inner = new THREE.Mesh(
+                new THREE.BoxGeometry(2.5, 1.3, 0.18),
+                new THREE.MeshLambertMaterial({ color: 0xfef3c7 })
+            );
+            inner.position.set(0, 1.65, 0);
+
+            const sprite = createTextSprite(`📌 ${labelText}`, 'rgba(180, 83, 9, 0.95)', '#ffffff', 3.4, 0.8);
+            sprite.position.set(0, 3.0, 0);
+
+            group.add(postL, postR, board, inner, sprite);
+            scene.add(group);
+
+            interactiveNodes.push({
+                type: 'MADING',
+                floor,
+                x,
+                z,
+                label: `Buka ${labelText} (Denah Sekolah)`
+            });
+        }
+
+        function buildRealisticStairs(x, z, fromFloor, toFloor, labelText) {
+            const group = new THREE.Group();
+            const stepCount = 14;
+            const totalHeight = FLOOR2_Y;
+            const totalRun = 8.4;
+            const stepH = totalHeight / stepCount;
+            const stepD = totalRun / stepCount;
+            const stairWidth = 2.8;
+
+            const stepMat = new THREE.MeshLambertMaterial({ color: 0xd97706 });
+            const nosingMat = new THREE.MeshLambertMaterial({ color: 0xfef08a });
+            const railMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+
+            for (let i = 0; i < stepCount; i++) {
+                const sy = (i + 0.5) * stepH;
+                const sz = z + (totalRun / 2) - (i + 0.5) * stepD;
+
+                const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(stairWidth, stepH, stepD + 0.05), stepMat);
+                stepMesh.position.set(x, sy, sz);
+                stepMesh.castShadow = true;
+                stepMesh.receiveShadow = true;
+
+                const nosing = new THREE.Mesh(new THREE.BoxGeometry(stairWidth + 0.04, 0.08, 0.12), nosingMat);
+                nosing.position.set(x, sy + stepH / 2, sz + stepD / 2);
+
+                group.add(stepMesh, nosing);
+
+                if (i % 3 === 0 || i === stepCount - 1) {
+                    const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 8), railMat);
+                    postL.position.set(x - stairWidth / 2 + 0.1, sy + 0.55, sz);
+                    const postR = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 8), railMat);
+                    postR.position.set(x + stairWidth / 2 - 0.1, sy + 0.55, sz);
+                    group.add(postL, postR);
+                }
+            }
+
+            // Diagonal Handrails
+            const diagLen = Math.hypot(totalHeight, totalRun);
+            const slopeAngle = Math.atan2(totalHeight, totalRun);
+            [-stairWidth / 2 + 0.1, stairWidth / 2 - 0.1].forEach(offsetX => {
+                const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, diagLen), railMat);
+                rail.position.set(x + offsetX, totalHeight / 2 + 1.05, z);
+                rail.rotation.x = slopeAngle;
+                group.add(rail);
+            });
+
+            const bottomSprite = createTextSprite(`🪜 Naik: ${labelText}`, 'rgba(15, 23, 42, 0.9)', '#fde047', 4.0, 0.85);
+            bottomSprite.position.set(x, 2.5, z + totalRun / 2 + 0.6);
+
+            const topSprite = createTextSprite(`🪜 Turun: ${labelText}`, 'rgba(15, 23, 42, 0.9)', '#38bdf8', 4.0, 0.85);
+            topSprite.position.set(x, FLOOR2_Y + 2.5, z - totalRun / 2 - 0.6);
+
+            group.add(bottomSprite, topSprite);
+            scene.add(group);
+
+            interactiveNodes.push({
+                type: 'STAIR_UP',
+                floor: 1,
+                x,
+                z: z + totalRun / 2 + 0.5,
+                targetX: x,
+                targetZ: z - totalRun / 2 - 1.5,
+                label: `Naik Tangga ke Lantai 2 (${labelText})`
+            });
+
+            interactiveNodes.push({
+                type: 'STAIR_DOWN',
+                floor: 2,
+                x,
+                z: z - totalRun / 2 - 0.5,
+                targetX: x,
+                targetZ: z + totalRun / 2 + 1.5,
+                label: `Turun Tangga ke Lantai 1 (${labelText})`
+            });
+        }
+
+        function build3DRoom(room) {
+            const baseY = room.floor === 1 ? 0 : FLOOR2_Y;
+            const roomGroup = new THREE.Group();
+            roomGroup.position.set(room.x, baseY, room.z);
+
+            // Orientasi Pintu menghadap koridor tengah
+            let doorSide = 'south';
+            if (room.x <= -18) doorSide = 'east';
+            else if (room.x >= 18) doorSide = 'west';
+            else if (room.z >= 18) doorSide = 'north';
+
+            const wallHeight = 3.8;
+            const wallColor = room.floor === 1 ? 0xfefce8 : 0xf0f9ff;
+            const wallMat = new THREE.MeshLambertMaterial({ color: wallColor });
+            const trimMat = new THREE.MeshLambertMaterial({ color: room.floor === 1 ? 0x059669 : 0x0284c7 });
+
+            // Lantai Ruangan
+            const floorTile = new THREE.Mesh(
+                new THREE.BoxGeometry(room.w, 0.08, room.d),
+                new THREE.MeshLambertMaterial({ color: 0xffffff })
+            );
+            floorTile.position.y = 0.04;
+            roomGroup.add(floorTile);
+
+            // Dinding Ruangan (Dengan bukaan pintu)
+            const halfW = room.w / 2;
+            const halfD = room.d / 2;
+
+            // North Wall
+            if (doorSide !== 'north') {
+                const wN = new THREE.Mesh(new THREE.BoxGeometry(room.w, wallHeight, 0.25), wallMat);
+                wN.position.set(0, wallHeight / 2, -halfD);
+                roomGroup.add(wN);
+            }
+            // South Wall
+            if (doorSide !== 'south') {
+                const wS = new THREE.Mesh(new THREE.BoxGeometry(room.w, wallHeight, 0.25), wallMat);
+                wS.position.set(0, wallHeight / 2, halfD);
+                roomGroup.add(wS);
+            }
+            // West Wall
+            if (doorSide !== 'west') {
+                const wW = new THREE.Mesh(new THREE.BoxGeometry(0.25, wallHeight, room.d), wallMat);
+                wW.position.set(-halfW, wallHeight / 2, 0);
+                roomGroup.add(wW);
+            }
+            // East Wall
+            if (doorSide !== 'east') {
+                const wE = new THREE.Mesh(new THREE.BoxGeometry(0.25, wallHeight, room.d), wallMat);
+                wE.position.set(halfW, wallHeight / 2, 0);
+                roomGroup.add(wE);
+            }
+
+            // Kusen Pintu & Dinding Atas Pintu
+            const doorFrameGroup = new THREE.Group();
+            let interactOffsetX = 0, interactOffsetZ = 0;
+            if (doorSide === 'south') {
+                doorFrameGroup.position.set(0, 0, halfD);
+                interactOffsetZ = halfD + 0.8;
+            } else if (doorSide === 'north') {
+                doorFrameGroup.position.set(0, 0, -halfD);
+                doorFrameGroup.rotation.y = Math.PI;
+                interactOffsetZ = -halfD - 0.8;
+            } else if (doorSide === 'east') {
+                doorFrameGroup.position.set(halfW, 0, 0);
+                doorFrameGroup.rotation.y = Math.PI / 2;
+                interactOffsetX = halfW + 0.8;
+            } else if (doorSide === 'west') {
+                doorFrameGroup.position.set(-halfW, 0, 0);
+                doorFrameGroup.rotation.y = -Math.PI / 2;
+                interactOffsetX = -halfW - 0.8;
+            }
+
+            const headerBeam = new THREE.Mesh(new THREE.BoxGeometry(room.w, 1.1, 0.3), trimMat);
+            headerBeam.position.set(0, wallHeight - 0.55, 0);
+            doorFrameGroup.add(headerBeam);
+            roomGroup.add(doorFrameGroup);
+
+            // Interior Kelas: Papan Tulis, Meja Guru & Meja Kursi Siswa
+            const board = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, 0.12), new THREE.MeshLambertMaterial({ color: 0x065f46 }));
+            board.position.set(0, 1.9, -halfD + 0.25);
+            roomGroup.add(board);
+
+            const deskMat = new THREE.MeshLambertMaterial({ color: 0xb45309 });
+            const teacherDesk = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.75, 0.8), deskMat);
+            teacherDesk.position.set(-1.3, 0.38, -halfD + 1.2);
+            roomGroup.add(teacherDesk);
+
+            for (let row = 0; row < 2; row++) {
+                for (let col = -1; col <= 1; col += 2) {
+                    const studentDesk = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.65, 0.65), deskMat);
+                    studentDesk.position.set(col * 1.3, 0.33, 0.2 + row * 1.3);
+                    roomGroup.add(studentDesk);
+                }
+            }
+
+            // NPC Guru / OB Berdiri di Dalam Kelas Menghadap Pintu
+            const isFemaleNpc = /^(Ustadzah|Bu|Ibu|Koordinator)/i.test(room.npc);
+            const npcChar = createCharacterMesh(room.npc, 'blue', isFemaleNpc ? 'girl' : 'boy', true);
+            npcChar.group.position.set(0.6, 0.08, -halfD + 1.4);
+            if (doorSide === 'east') npcChar.group.rotation.y = Math.PI / 2;
+            else if (doorSide === 'west') npcChar.group.rotation.y = -Math.PI / 2;
+            else if (doorSide === 'north') npcChar.group.rotation.y = Math.PI;
+            roomGroup.add(npcChar.group);
+
+            // Papan Nama Ruangan & Indikator Slot Soal di Atas Dinding Kelas
+            const titleSprite = createTextSprite(room.name, 'rgba(15, 23, 42, 0.92)', '#ffffff', 3.6, 0.78);
+            titleSprite.position.set(0, wallHeight + 1.15, 0);
+            roomGroup.add(titleSprite);
+
+            const signCanvas = document.createElement('canvas');
+            signCanvas.width = 512;
+            signCanvas.height = 112;
+            const signCtx = signCanvas.getContext('2d');
+            const signTex = new THREE.CanvasTexture(signCanvas);
+            const signMat = new THREE.SpriteMaterial({ map: signTex, transparent: true });
+            const signSprite = new THREE.Sprite(signMat);
+            signSprite.scale.set(3.4, 0.72, 1);
+            signSprite.position.set(0, wallHeight + 0.38, 0);
+            roomGroup.add(signSprite);
+
+            room.doorSignSprite = signSprite;
+            room.doorSignCtx = signCtx;
+            room.doorSignTex = signTex;
+            updateDoorIndicator(room);
+
+            scene.add(roomGroup);
+
+            interactiveNodes.push({
+                type: 'ROOM',
+                room,
+                floor: room.floor,
+                x: room.x + interactOffsetX,
+                z: room.z + interactOffsetZ,
+                label: `Temui ${room.npc} (${room.name})`
+            });
+        }
+
+        function updateDoorIndicator(room) {
+            if (!room.doorSignCtx || !room.doorSignTex) return;
+            const ctx = room.doorSignCtx;
+            ctx.clearRect(0, 0, 512, 112);
+
+            let bg = '#059669';
+            let text = `OPEN (${3 - room.occupants.length} Slot Soal)`;
+
+            if (room.isRest) {
+                bg = '#d97706';
+                text = 'ISTIRAHAT (0 Soal)';
+            } else if (room.completedBy.length >= 3) {
+                bg = '#16a34a';
+                text = '✔ SELESAI (3/3 Soal)';
+            } else if (room.occupants.length >= 3) {
+                bg = '#dc2626';
+                text = '✖ PENUH (0 Slot Soal)';
+            }
+
+            ctx.fillStyle = bg;
+            ctx.beginPath();
+            ctx.roundRect(14, 12, 484, 88, 24);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 30px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 256, 56);
+
+            room.doorSignTex.needsUpdate = true;
+        }
+
+        function setWaypointToRoom(roomId) {
+            const room = gameState.rooms.find(r => r.id === roomId);
+            if (!room) return;
+            targetWaypoint = room;
+            closeModal('modal-mading');
+            showToast(`Penunjuk arah aktif menuju ${room.name} (Lantai ${room.floor})!`, 'info');
+        }
+
+        function updateWaypointGuideLine() {
+            if (!targetWaypoint || gameState.screen !== 'playing') {
+                if (waypointLine) {
+                    scene.remove(waypointLine);
+                    waypointLine = null;
+                }
+                return;
+            }
+
+            let destX = targetWaypoint.x;
+            let destZ = targetWaypoint.z;
+            let destY = (targetWaypoint.floor === 1 ? 0 : FLOOR2_Y) + 0.35;
+
+            if (gameState.player.floor !== targetWaypoint.floor) {
+                destX = targetWaypoint.x < 0 ? -18.5 : 15.5;
+                destZ = targetWaypoint.x < 0 ? 10.5 : -0.5;
+                destY = (gameState.player.floor === 1 ? 0 : FLOOR2_Y) + 0.35;
+            } else {
+                const dist = Math.hypot(gameState.player.x - destX, gameState.player.z - destZ);
+                if (dist < 4.5) {
+                    targetWaypoint = null;
+                    return;
+                }
+            }
+
+            const points = [
+                new THREE.Vector3(gameState.player.x, gameState.player.y + 0.35, gameState.player.z),
+                new THREE.Vector3(destX, destY, destZ)
+            ];
+
+            if (!waypointLine) {
+                const geo = new THREE.BufferGeometry().setFromPoints(points);
+                const mat = new THREE.LineBasicMaterial({ color: 0xf59e0b, linewidth: 3 });
+                waypointLine = new THREE.Line(geo, mat);
+                scene.add(waypointLine);
+            } else {
+                waypointLine.geometry.setFromPoints(points);
+            }
+        }
+
+        function triggerJump() {
+            if (isGrounded) {
+                playerVelY = 0.24;
+                isGrounded = false;
+                playSfx('jump');
+            }
+        }
+
+        function updatePlayerPhysics(time) {
+            if (!playerMeshObj) return;
+            const speed = 0.22;
+            let inputForward = 0;
+            let inputRight = 0;
+
+            if (keys['ArrowUp'] || keys['KeyW']) inputForward += 1;
+            if (keys['ArrowDown'] || keys['KeyS']) inputForward -= 1;
+            if (keys['ArrowLeft'] || keys['KeyA']) inputRight -= 1;
+            if (keys['ArrowRight'] || keys['KeyD']) inputRight += 1;
+
+            // Pergerakan karakter mengikuti sudut kamera 360° yang aktif
+            const viewForwardAngle = Math.PI + cameraYawOffset;
+            const fwdX = -Math.sin(viewForwardAngle);
+            const fwdZ = -Math.cos(viewForwardAngle);
+            const rightX = Math.cos(viewForwardAngle);
+            const rightZ = -Math.sin(viewForwardAngle);
+
+            let dx = (fwdX * inputForward + rightX * inputRight);
+            let dz = (fwdZ * inputForward + rightZ * inputRight);
+            const moveLen = Math.hypot(dx, dz);
+            if (moveLen > 0) {
+                dx = (dx / moveLen) * speed;
+                dz = (dz / moveLen) * speed;
+            }
+
+            let nextX = Math.max(-28, Math.min(28, gameState.player.x + dx));
+            let nextZ = Math.max(-29, Math.min(30, gameState.player.z + dz));
+
+            if (gameState.role === 'student' && gameState.phase === 'LOBBY') {
+                nextX = Math.max(-12, Math.min(12, nextX));
+                nextZ = Math.max(4, Math.min(22, nextZ));
+            }
+
+            gameState.player.x = nextX;
+            gameState.player.z = nextZ;
+
+            // Gravity & Jump
+            const floorBaseY = gameState.player.floor === 1 ? 0 : FLOOR2_Y;
+            gameState.player.y += playerVelY;
+            if (gameState.player.y > floorBaseY) {
+                playerVelY -= 0.014;
+                isGrounded = false;
+            } else {
+                gameState.player.y = floorBaseY;
+                playerVelY = 0;
+                isGrounded = true;
+            }
+
+            playerMeshObj.group.position.set(gameState.player.x, gameState.player.y, gameState.player.z);
+
+            const isMoving = Math.abs(dx) > 0.001 || Math.abs(dz) > 0.001;
+            if (isMoving) {
+                gameState.player.rotY = Math.atan2(dx, dz);
+                const swing = Math.sin(time * 0.015) * 0.55;
+                playerMeshObj.leftArm.rotation.x = swing;
+                playerMeshObj.rightArm.rotation.x = -swing;
+                if (playerMeshObj.leftLeg) playerMeshObj.leftLeg.rotation.x = -swing;
+                if (playerMeshObj.rightLeg) playerMeshObj.rightLeg.rotation.x = swing;
+            } else {
+                playerMeshObj.leftArm.rotation.x = 0;
+                playerMeshObj.rightArm.rotation.x = 0;
+                if (playerMeshObj.leftLeg) playerMeshObj.leftLeg.rotation.x = 0;
+                if (playerMeshObj.rightLeg) playerMeshObj.rightLeg.rotation.x = 0;
+            }
+            playerMeshObj.group.rotation.y = gameState.player.rotY;
+
+            if (isMoving && (time - lastNetPosBroadcast > 120)) {
+                lastNetPosBroadcast = time;
+                broadcastPlayerPositionFast();
+            }
+
+            // Kamera Presisi 360° di Belakang Karakter (Bisa Diputar ke Segala Arah & Di-Zoom)
+            const camAngle = Math.PI + cameraYawOffset;
+            const horizDist = Math.cos(cameraPitchAngle) * cameraDistance;
+            const vertOffset = Math.sin(cameraPitchAngle) * cameraDistance + 1.65;
+
+            const targetCamX = gameState.player.x + Math.sin(camAngle) * horizDist;
+            const targetCamY = Math.max(gameState.player.y + 0.6, gameState.player.y + vertOffset);
+            const targetCamZ = gameState.player.z + Math.cos(camAngle) * horizDist;
+
+            camera.position.x += (targetCamX - camera.position.x) * 0.22;
+            camera.position.y += (targetCamY - camera.position.y) * 0.22;
+            camera.position.z += (targetCamZ - camera.position.z) * 0.22;
+
+            camera.lookAt(gameState.player.x, gameState.player.y + 1.65, gameState.player.z);
+
+            updateWaypointGuideLine();
+
+            // Check Nearby Interactive Nodes
+            let nearest = null;
+            let minDist = 3.6;
+            interactiveNodes.forEach(node => {
+                if (node.floor !== gameState.player.floor) return;
+                const d = Math.hypot(gameState.player.x - node.x, gameState.player.z - node.z);
+                if (d < minDist) {
+                    minDist = d;
+                    nearest = node;
+                }
+            });
+
+            gameState.activeInteraction = nearest;
+            const promptEl = document.getElementById('context-action-prompt');
+            if (nearest) {
+                promptEl.classList.remove('hidden');
+                document.getElementById('context-action-label').innerText = nearest.label;
+            } else {
+                promptEl.classList.add('hidden');
+            }
+        }
+
+        function animate(time = 0) {
+            requestAnimationFrame(animate);
+
+            if (gameState.screen === 'cover') {
+                coverChars.forEach((c, idx) => {
+                    c.group.position.y = Math.abs(Math.sin(time * 0.003 + idx)) * 0.22;
+                    c.rightArm.rotation.z = Math.sin(time * 0.006 + idx) * 0.45 + 0.4;
+                    c.headGroup.rotation.y = Math.sin(time * 0.002 + idx) * 0.25;
+                });
+                camera.position.x = Math.sin(time * 0.0005) * 4.5;
+                camera.position.y = 4.2;
+                camera.position.z = 22.5;
+                camera.lookAt(0, 1.8, 14);
+            } else if (gameState.screen === 'playing') {
+                updatePlayerPhysics(time);
+                peerMeshes.forEach((pm, idx) => {
+                    pm.mesh.group.position.x = pm.data.x + Math.sin(time * 0.001 + idx) * 1.5;
+                    pm.mesh.group.rotation.y = Math.cos(time * 0.001 + idx) > 0 ? Math.PI / 2 : -Math.PI / 2;
+                });
+                drawMinimap();
+            }
+
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+
+        // =========================================================================
+        // 5. MINIMAP FLEKSIBEL & RADAR MODERATOR
+        // =========================================================================
+        function setMinimapSize(mode) {
+            minimapMode = mode;
+            const wrapper = document.getElementById('minimap-wrapper');
+            const canvas = document.getElementById('minimap-canvas');
+            const showBtn = document.getElementById('btn-show-minimap');
+
+            if (mode === 'hidden') {
+                wrapper.classList.add('hidden');
+                showBtn.classList.remove('hidden');
+            } else {
+                wrapper.classList.remove('hidden');
+                showBtn.classList.add('hidden');
+                const size = mode === 'mini' ? 115 : 175;
+                canvas.width = size;
+                canvas.height = size;
+            }
+        }
+
+        function drawMinimap() {
+            if (minimapMode === 'hidden') return;
+            const canvas = document.getElementById('minimap-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, w, h);
+
+            const scale = w / 64;
+            const cx = w / 2;
+            const cy = h / 2;
+
+            gameState.rooms.forEach(r => {
+                if (r.floor !== gameState.player.floor) return;
+                const rx = cx + r.x * scale - (r.w * scale) / 2;
+                const ry = cy + r.z * scale - (r.d * scale) / 2;
+                ctx.fillStyle = r.completedBy.length > 0 ? '#10b981' : (r.isRest ? '#d97706' : '#334155');
+                ctx.fillRect(rx, ry, r.w * scale, r.d * scale);
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 0.8;
+                ctx.strokeRect(rx, ry, r.w * scale, r.d * scale);
+            });
+
+            // Peers & Live Players
+            ctx.fillStyle = '#38bdf8';
+            gameState.peers.forEach(p => {
+                if (p.floor !== gameState.player.floor) return;
+                ctx.beginPath();
+                ctx.arc(cx + p.x * scale, cy + p.z * scale, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            Object.values(gameState.livePlayers).forEach(lp => {
+                if (lp.id === gameState.player.id || lp.floor !== gameState.player.floor) return;
+                ctx.beginPath();
+                ctx.arc(cx + lp.x * scale, cy + lp.z * scale, 3, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Self Player
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(cx + gameState.player.x * scale, cy + gameState.player.z * scale, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+        }
+
+        function drawModeratorRadar() {
+            const canvas = document.getElementById('mod-radar-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.fillText('LANTAI 1', 75, 14);
+            ctx.fillText('LANTAI 2', 285, 14);
+
+            const drawFloorPanel = (floorNum, offsetX) => {
+                const scale = 2.7;
+                const centerX = offsetX + 95;
+                const centerY = 112;
+
+                gameState.rooms.filter(r => r.floor === floorNum).forEach(r => {
+                    const rx = centerX + r.x * scale - (r.w * scale) / 2;
+                    const ry = centerY + r.z * scale - (r.d * scale) / 2;
+                    ctx.fillStyle = r.completedBy.length > 0 ? '#10b981' : (r.isRest ? '#78350f' : '#1e293b');
+                    ctx.fillRect(rx, ry, r.w * scale, r.d * scale);
+                    ctx.strokeStyle = r.completedBy.length > 0 ? '#6ee7b7' : '#475569';
+                    ctx.strokeRect(rx, ry, r.w * scale, r.d * scale);
+                });
+
+                const allStudents = [...gameState.peers, ...Object.values(gameState.livePlayers)];
+                allStudents.filter(s => s.floor === floorNum).forEach(s => {
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.beginPath();
+                    ctx.arc(centerX + s.x * scale, centerY + s.z * scale, 3.5, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            };
+
+            drawFloorPanel(1, 5);
+            drawFloorPanel(2, 215);
+        }
+
+        // =========================================================================
+        // 6. ALUR LOGIN, INTERAKSI RUANGAN, CHALLENGE & KUIS
+        // =========================================================================
+        function handleStartClick() {
+            playSfx('click');
+            openModal('modal-role');
+        }
+
+        function switchRoleTab(role) {
+            playSfx('click');
+            const tabS = document.getElementById('tab-role-student');
+            const tabT = document.getElementById('tab-role-teacher');
+            const formS = document.getElementById('form-student');
+            const formT = document.getElementById('form-teacher');
+
+            if (role === 'student') {
+                tabS.className = 'py-3 rounded-xl font-extrabold text-sm sm:text-base bg-blue-600 text-white shadow-md transition flex items-center justify-center gap-2';
+                tabT.className = 'py-3 rounded-xl font-extrabold text-sm sm:text-base text-slate-700 hover:bg-white/60 transition flex items-center justify-center gap-2';
+                formS.classList.remove('hidden');
+                formT.classList.add('hidden');
+            } else {
+                tabT.className = 'py-3 rounded-xl font-extrabold text-sm sm:text-base bg-emerald-600 text-white shadow-md transition flex items-center justify-center gap-2';
+                tabS.className = 'py-3 rounded-xl font-extrabold text-sm sm:text-base text-slate-700 hover:bg-white/60 transition flex items-center justify-center gap-2';
+                formT.classList.remove('hidden');
+                formS.classList.add('hidden');
+            }
+        }
+
+        function handleStudentLogin(e) {
+            e.preventDefault();
+            const nameVal = document.getElementById('student-name').value.trim();
+            const codeVal = document.getElementById('student-room-code').value.trim().toUpperCase();
+            const genderVal = document.getElementById('student-gender').value;
+            const uniformVal = document.querySelector('input[name="uniform"]:checked').value;
+
+            if (!nameVal) return;
+            if (codeVal !== gameState.roomCode) {
+                playSfx('error');
+                showToast(`Kode belajar salah! Kode aktif saat ini: ${gameState.roomCode}`, 'error');
+                return;
+            }
+
+            gameState.role = 'student';
+            gameState.player.name = nameVal;
+            gameState.player.gender = genderVal;
+            gameState.player.uniform = uniformVal;
+            gameState.player.x = (Math.random() - 0.5) * 6;
+            gameState.player.z = 14 + (Math.random() - 0.5) * 4;
+            gameState.player.floor = 1;
+            gameState.player.y = 0;
+
+            if (!gameState.groups['Kelompok Garuda'].members.includes(nameVal)) {
+                gameState.groups['Kelompok Garuda'].members.push(nameVal);
+            }
+
+            enter3DWorld();
+            openModal('modal-how-to-play');
+        }
+
+        function handleTeacherLogin(e) {
+            e.preventDefault();
+            const nameVal = document.getElementById('teacher-name').value.trim();
+            const emailVal = document.getElementById('teacher-email').value.trim();
+            const genderVal = document.getElementById('teacher-gender').value;
+            const secretVal = document.getElementById('teacher-secret-code').value.trim();
+
+            if (secretVal !== SECRET_TEACHER_CODE) {
+                playSfx('error');
+                showToast('Kode Khusus Moderator tidak valid! Akses ditolak.', 'error');
+                return;
+            }
+
+            gameState.role = 'teacher';
+            gameState.player.name = nameVal;
+            gameState.player.email = emailVal;
+            gameState.player.gender = genderVal;
+            gameState.player.x = 0;
+            gameState.player.z = 9;
+            gameState.player.floor = 1;
+            gameState.player.y = 0;
+
+            enter3DWorld();
+            openModal('modal-moderator');
+        }
+
+        function enter3DWorld() {
+            playSfx('success');
+            closeModal('modal-role');
+            document.getElementById('cover-screen').classList.add('hidden');
+            document.getElementById('game-hud').classList.remove('hidden');
+
+            coverChars.forEach(c => scene.remove(c.group));
+            coverChars = [];
+
+            if (playerMeshObj) scene.remove(playerMeshObj.group);
+            playerMeshObj = createCharacterMesh(
+                gameState.player.name,
+                gameState.player.uniform,
+                gameState.player.gender,
+                gameState.role === 'teacher'
+            );
+            playerMeshObj.group.position.set(gameState.player.x, 0, gameState.player.z);
+            scene.add(playerMeshObj.group);
+
+            document.getElementById('hud-player-name').innerText = gameState.player.name;
+            if (gameState.role === 'teacher') {
+                document.getElementById('hud-group').innerHTML = '<i class="fas fa-shield-alt mr-1"></i>Guru Moderator';
+                document.getElementById('btn-hud-moderator').classList.remove('hidden');
+                populateRoomEditorSelect();
+                refreshModeratorData();
+            } else {
+                document.getElementById('hud-group').innerHTML = `<i class="fas fa-users mr-1"></i>${gameState.player.group}`;
+                document.getElementById('btn-hud-moderator').classList.add('hidden');
+            }
+
+            gameState.screen = 'playing';
+            initMultiplayerNetwork();
+            broadcastSharedState('PLAYER_JOINED');
+        }
+
+        function triggerContextInteraction() {
+            const node = gameState.activeInteraction;
+            if (!node) return;
+            playSfx('click');
+
+            if (node.type === 'MADING') {
+                openMadingModal();
+            } else if (node.type === 'STAIR_UP') {
+                gameState.player.floor = 2;
+                gameState.player.y = FLOOR2_Y;
+                gameState.player.x = node.targetX;
+                gameState.player.z = node.targetZ;
+                document.getElementById('hud-floor-badge').innerText = 'LANTAI 2';
+                showToast('Anda tiba di Lantai 2 SD YIMI!', 'info');
+                broadcastSharedState();
+            } else if (node.type === 'STAIR_DOWN') {
+                gameState.player.floor = 1;
+                gameState.player.y = 0;
+                gameState.player.x = node.targetX;
+                gameState.player.z = node.targetZ;
+                document.getElementById('hud-floor-badge').innerText = 'LANTAI 1';
+                showToast('Anda tiba di Lantai 1 SD YIMI!', 'info');
+                broadcastSharedState();
+            } else if (node.type === 'ROOM') {
+                openRoomMissionModal(node.room);
+            }
+        }
+
+        function openMadingModal() {
+            playSfx('click');
+            const grid = document.getElementById('mading-rooms-grid');
+            grid.innerHTML = '';
+
+            gameState.rooms.forEach(r => {
+                const isDone = gameState.player.completedRooms.includes(r.id);
+                const card = document.createElement('div');
+                card.className = `p-3 rounded-2xl border-2 ${isDone ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-slate-200'} flex flex-col justify-between gap-2`;
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-center">
+                            <span class="px-2 py-0.5 rounded bg-slate-800 text-white text-[10px] font-extrabold">Lantai ${r.floor}</span>
+                            ${isDone ? '<span class="text-xs font-extrabold text-emerald-600"><i class="fas fa-check-circle"></i> Selesai</span>' : `<span class="text-[11px] font-bold text-amber-600">${r.points} Poin</span>`}
+                        </div>
+                        <div class="font-extrabold text-slate-800 text-sm mt-1">${r.name}</div>
+                        <div class="text-[11px] text-slate-500 font-semibold"><i class="fas fa-user-tie mr-1"></i>${r.npc}</div>
+                    </div>
+                    <button onclick="setWaypointToRoom('${r.id}')" class="w-full py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs">
+                        <i class="fas fa-location-arrow mr-1"></i> Arahkan ke Sini
+                    </button>
+                `;
+                grid.appendChild(card);
+            });
+
+            openModal('modal-mading');
+        }
+
+        function openRoomMissionModal(room) {
+            gameState.currentMissionRoom = room;
+            document.getElementById('mission-room-floor').innerText = `LANTAI ${room.floor}`;
+            document.getElementById('mission-room-title').innerText = room.name;
+            document.getElementById('mission-room-npc').innerText = `Bertemu: ${room.npc}`;
+            const body = document.getElementById('mission-modal-body');
+
+            // Guru Moderator Tidak Perlu Menjalankan Challenge & Soal
+            if (gameState.role === 'teacher') {
+                body.innerHTML = `
+                    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2 text-sm">
+                        <div class="font-extrabold text-emerald-900"><i class="fas fa-shield-alt mr-1"></i> Mode Pemantauan Guru Moderator</div>
+                        <p class="text-xs text-slate-700">Status Ruangan: <strong>${room.isRest ? 'Sedang Istirahat (Tanpa Soal)' : `Aktif (${room.points} Poin)`}</strong></p>
+                        <p class="text-xs text-slate-700">Siswa yang sudah menjawab benar (${room.completedBy.length}/3): <strong>${room.completedBy.length > 0 ? room.completedBy.join(', ') : 'Belum ada'}</strong></p>
+                        <button onclick="closeModal('modal-room-mission'); openModal('modal-moderator'); switchModTab('rooms'); document.getElementById('mod-room-select').value='${room.id}'; loadRoomIntoEditor();" class="mt-2 w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">
+                            Edit Soal / Status Ruangan Ini
+                        </button>
+                    </div>
+                `;
+                openModal('modal-room-mission');
+                return;
+            }
+
+            const attemptsUsed = gameState.player.attempts[room.id] || 0;
+            if (gameState.player.completedRooms.includes(room.id)) {
+                body.innerHTML = `<div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-900 font-bold text-sm text-center"><i class="fas fa-check-circle text-2xl block mb-1"></i>Kamu sudah menyelesaikan soal di ${room.name}!</div>`;
+                openModal('modal-room-mission');
+                return;
+            }
+
+            if (attemptsUsed >= 2) {
+                body.innerHTML = `<div class="p-4 rounded-2xl bg-rose-50 border border-rose-300 text-rose-900 font-bold text-sm text-center"><i class="fas fa-ban text-2xl block mb-1"></i>Batas percobaan (2x) di ruangan ini telah habis. Silakan cari ruangan lain!</div>`;
+                openModal('modal-room-mission');
+                return;
+            }
+
+            if (room.isRest) {
+                body.innerHTML = `
+                    <div class="p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-center space-y-2">
+                        <div class="text-3xl">☕</div>
+                        <div class="font-display text-xl font-bold text-amber-900">“Maaf, kelas ini sedang istirahat.”</div>
+                        <p class="text-xs text-amber-800 font-semibold">Tidak ada soal poin di ruangan ini. Ayo jelajahi ruangan lainnya!</p>
+                    </div>
+                `;
+                openModal('modal-room-mission');
+                return;
+            }
+
+            if (room.occupants.length >= 3 && !room.occupants.includes(gameState.player.name)) {
+                body.innerHTML = `<div class="p-4 rounded-2xl bg-rose-50 border border-rose-300 text-rose-900 font-bold text-sm text-center">Ruangan penuh (3/3 siswa sedang mengerjakan). Tunggu sebentar atau cari kelas lain!</div>`;
+                openModal('modal-room-mission');
+                return;
+            }
+
+            if (!room.occupants.includes(gameState.player.name)) {
+                room.occupants.push(gameState.player.name);
+                updateDoorIndicator(room);
+                broadcastSharedState();
+            }
+
+            body.innerHTML = `
+                <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200 space-y-3 text-center">
+                    <div class="text-xs font-extrabold uppercase text-blue-600">Tantangan Kebersihan (8 Detik)</div>
+                    <div class="font-display text-xl font-bold text-slate-800">${room.challenge}</div>
+                    <p class="text-xs text-slate-600">Selesaikan tantangan kebersihan selama 8 detik terlebih dahulu sebelum meminta soal kepada ${room.npc}.</p>
+                    <button onclick="startCleaningChallenge()" class="w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-white font-extrabold text-sm shadow-lg">
+                        <i class="fas fa-broom mr-1"></i> Mulai Challenge 8 Detik
+                    </button>
+                </div>
+            `;
+            openModal('modal-room-mission');
+        }
+
+        function startCleaningChallenge() {
+            const room = gameState.currentMissionRoom;
+            if (!room) return;
+            const body = document.getElementById('mission-modal-body');
+            let sec = 8;
+
+            body.innerHTML = `
+                <div class="p-5 rounded-2xl bg-amber-50 border border-amber-300 text-center space-y-3">
+                    <div class="text-4xl animate-bounce">🧹✨</div>
+                    <div class="font-bold text-slate-800 text-sm">Sedang menjalankan: ${room.challenge}...</div>
+                    <div id="challenge-sec-text" class="font-display text-4xl font-bold text-amber-600">${sec} Detik</div>
+                </div>
+            `;
+
+            const timer = setInterval(() => {
+                sec--;
+                const el = document.getElementById('challenge-sec-text');
+                if (el) el.innerText = `${sec} Detik`;
+                if (sec <= 0) {
+                    clearInterval(timer);
+                    playSfx('success');
+                    body.innerHTML = `
+                        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-center space-y-3">
+                            <div class="font-extrabold text-emerald-800 text-sm">✔ Misi kebersihan berhasil!</div>
+                            <button onclick="renderRoomQuiz()" class="w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm shadow-lg">
+                                💬 “Saya sudah selesai challenge.” (Minta Soal)
+                            </button>
+                        </div>
+                    `;
+                }
+            }, 1000);
+        }
+
+        function renderRoomQuiz() {
+            const room = gameState.currentMissionRoom;
+            if (!room) return;
+            const attemptsUsed = gameState.player.attempts[room.id] || 0;
+            const body = document.getElementById('mission-modal-body');
+
+            const letters = ['A', 'B', 'C', 'D'];
+            const optionsHtml = room.options.map((optText, idx) => {
+                const imgSrc = (room.optionImgs && room.optionImgs[idx]) ? room.optionImgs[idx] : '';
+                return `
+                    <button onclick="submitQuizAnswer(${idx})" class="p-3 rounded-2xl bg-white hover:bg-blue-50 border-2 border-slate-200 hover:border-blue-500 text-left transition flex flex-col gap-1.5">
+                        <div class="flex items-center gap-2 font-bold text-xs sm:text-sm text-slate-800">
+                            <span class="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs shrink-0">${letters[idx]}</span>
+                            <span>${optText || 'Pilihan ' + letters[idx]}</span>
+                        </div>
+                        ${imgSrc ? `<img src="${imgSrc}" class="max-h-24 rounded-xl border border-slate-200 mx-auto object-contain">` : ''}
+                    </button>
+                `;
+            }).join('');
+
+            body.innerHTML = `
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center text-xs font-extrabold">
+                        <span class="text-amber-600"><i class="fas fa-star mr-1"></i>Hadiah: +${room.points} Poin</span>
+                        <span class="text-slate-500">Percobaan ke-${attemptsUsed + 1} dari 2</span>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-100 border border-slate-200 space-y-2">
+                        <div class="font-bold text-slate-800 text-sm">${room.question}</div>
+                        ${room.qImg ? `<img src="${room.qImg}" class="max-h-40 rounded-xl border border-slate-300 mx-auto object-contain">` : ''}
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        ${optionsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        function submitQuizAnswer(selectedIdx) {
+            const room = gameState.currentMissionRoom;
+            if (!room) return;
+
+            gameState.player.attempts[room.id] = (gameState.player.attempts[room.id] || 0) + 1;
+            const attemptsUsed = gameState.player.attempts[room.id];
+
+            if (selectedIdx === room.correct) {
+                playSfx('success');
+                gameState.player.points += Number(room.points);
+                if (!gameState.player.completedRooms.includes(room.id)) {
+                    gameState.player.completedRooms.push(room.id);
+                }
+                if (!room.completedBy.includes(gameState.player.name)) {
+                    room.completedBy.push(gameState.player.name);
+                }
+                document.getElementById('hud-points').innerText = gameState.player.points;
+                updateDoorIndicator(room);
+                broadcastSharedState();
+
+                document.getElementById('mission-modal-body').innerHTML = `
+                    <div class="p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-400 text-center space-y-2">
+                        <div class="text-4xl">🎉</div>
+                        <div class="font-display text-2xl font-bold text-emerald-800">JAWABAN BENAR!</div>
+                        <p class="text-xs font-bold text-emerald-700">+${room.points} Poin berhasil ditambahkan ke akun dan kelompokmu!</p>
+                        <button onclick="exitCurrentRoomModal()" class="mt-2 px-6 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">Lanjut Menjelajah</button>
+                    </div>
+                `;
+            } else {
+                playSfx('error');
+                const sisa = 2 - attemptsUsed;
+                document.getElementById('mission-modal-body').innerHTML = `
+                    <div class="p-5 rounded-2xl bg-rose-50 border-2 border-rose-300 text-center space-y-2">
+                        <div class="text-4xl">❌</div>
+                        <div class="font-display text-xl font-bold text-rose-800">Jawaban Kurang Tepat!</div>
+                        <p class="text-xs font-bold text-rose-700">Kamu sudah menjawab soal ini ${attemptsUsed}x. ${sisa > 0 ? `Sisa kesempatan: ${sisa}x lagi.` : 'Kesempatan 2x sudah habis, silakan cari ruangan lain!'}</p>
+                        <button onclick="exitCurrentRoomModal()" class="mt-2 px-6 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs">Keluar Ruangan</button>
+                    </div>
+                `;
+            }
+        }
+
+        function exitCurrentRoomModal() {
+            const room = gameState.currentMissionRoom;
+            if (room) {
+                room.occupants = room.occupants.filter(n => n !== gameState.player.name);
+                updateDoorIndicator(room);
+                broadcastSharedState();
+            }
+            closeModal('modal-room-mission');
+        }
+
+        // =========================================================================
+        // 7. KELOMPOK, GROUP CHAT & LEADERBOARD
+        // =========================================================================
+        function openGroupModal() {
+            playSfx('click');
+            renderGroupModal();
+            openModal('modal-group');
+        }
+
+        function renderGroupModal() {
+            const container = document.getElementById('group-modal-content');
+            const myGroup = gameState.player.group;
+            const grpData = gameState.groups[myGroup] || { members: [], messages: [] };
+
+            const groupSwitcher = Object.keys(gameState.groups).map(gName => `
+                <button onclick="joinGroup('${gName}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${myGroup === gName ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}">
+                    ${gName} (${gameState.groups[gName].members.length})
+                </button>
+            `).join('');
+
+            const msgsHtml = grpData.messages.map(m => `
+                <div class="p-2 rounded-xl ${m.sender === gameState.player.name ? 'bg-indigo-600 text-white ml-8' : 'bg-white text-slate-800 mr-8 border border-slate-200'}">
+                    <div class="text-[10px] font-extrabold opacity-75">${m.sender}</div>
+                    <div class="text-xs font-semibold">${m.text}</div>
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="flex flex-wrap gap-2">${groupSwitcher}</div>
+                <div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs">
+                    <div class="font-extrabold text-indigo-900 mb-1">Anggota ${myGroup}:</div>
+                    <div class="font-semibold text-indigo-700">${grpData.members.join(', ') || 'Belum ada anggota'}</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-slate-100 border border-slate-200 h-48 overflow-y-auto space-y-2 custom-scroll">
+                    ${msgsHtml}
+                </div>
+                <form onsubmit="sendGroupChat(event)" class="flex gap-2">
+                    <input type="text" id="group-chat-input" required placeholder="Kirim pesan ke anggota ${myGroup}..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold">
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs">Kirim</button>
+                </form>
+            `;
+        }
+
+        function joinGroup(gName) {
+            Object.keys(gameState.groups).forEach(k => {
+                gameState.groups[k].members = gameState.groups[k].members.filter(m => m !== gameState.player.name);
+            });
+            gameState.player.group = gName;
+            gameState.groups[gName].members.push(gameState.player.name);
+            document.getElementById('hud-group').innerHTML = `<i class="fas fa-users mr-1"></i>${gName}`;
+            broadcastSharedState();
+            renderGroupModal();
+        }
+
+        function sendGroupChat(e) {
+            e.preventDefault();
+            const input = document.getElementById('group-chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+            gameState.groups[gameState.player.group].messages.push({
+                sender: gameState.player.name,
+                text
+            });
+            input.value = '';
+            broadcastSharedState();
+            renderGroupModal();
+        }
+
+        function renderLeaderboard() {
+            const listEl = document.getElementById('leaderboard-list');
+            const allEntries = [
+                ...gameState.peers.map(p => ({ name: p.name, group: p.group, points: p.points })),
+                ...Object.values(gameState.livePlayers).map(lp => ({ name: lp.name, group: lp.group, points: lp.points }))
+            ];
+            if (gameState.screen === 'playing' && gameState.role === 'student' && !allEntries.some(e => e.name === gameState.player.name)) {
+                allEntries.push({ name: gameState.player.name, group: gameState.player.group, points: gameState.player.points });
+            }
+
+            allEntries.sort((a, b) => b.points - a.points);
+
+            listEl.innerHTML = allEntries.map((item, idx) => `
+                <div class="flex items-center justify-between p-3 rounded-2xl ${idx === 0 ? 'bg-amber-50 border-2 border-amber-400' : 'bg-slate-50 border border-slate-200'}">
+                    <div class="flex items-center gap-3">
+                        <span class="w-7 h-7 rounded-xl ${idx === 0 ? 'bg-amber-400 text-amber-950' : 'bg-slate-800 text-white'} font-extrabold text-xs flex items-center justify-center">${idx + 1}</span>
+                        <div>
+                            <div class="font-extrabold text-slate-800 text-sm">${item.name}</div>
+                            <div class="text-[11px] font-semibold text-slate-500">${item.group}</div>
+                        </div>
+                    </div>
+                    <div class="font-display text-lg font-bold text-amber-600">${item.points} Poin</div>
+                </div>
+            `).join('');
+        }
+
+        // =========================================================================
+        // 8. DASHBOARD GURU MODERATOR & UPLOAD GAMBAR JPG
+        // =========================================================================
+        function switchModTab(tab) {
+            ['control', 'rooms', 'chats', 'scores'].forEach(t => {
+                document.getElementById(`mod-panel-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`mod-tab-${t}`);
+                btn.className = t === tab
+                    ? 'px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs'
+                    : 'px-3.5 py-2 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs';
+            });
+            refreshModeratorData();
+        }
+
+        function refreshModeratorData() {
+            drawModeratorRadar();
+
+            const allStudents = [
+                ...gameState.peers.map(p => ({ name: p.name, group: p.group, points: p.points, floor: p.floor })),
+                ...Object.values(gameState.livePlayers).map(lp => ({ name: lp.name, group: lp.group, points: lp.points, floor: lp.floor }))
+            ];
+
+            const attEl = document.getElementById('mod-attendance-list');
+            if (attEl) {
+                attEl.innerHTML = allStudents.map(s => `
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
+                        <div>
+                            <div class="font-bold text-slate-800">${s.name}</div>
+                            <div class="text-[10px] text-slate-500">${s.group} • Lt.${s.floor}</div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">Hadir</span>
+                    </div>
+                `).join('');
+            }
+
+            const chatBtns = document.getElementById('mod-chat-group-buttons');
+            if (chatBtns) {
+                chatBtns.innerHTML = Object.keys(gameState.groups).map(g => `
+                    <button onclick="gameState.activeModeratorChatGroup='${g}'; refreshModeratorData();" class="px-3 py-1.5 rounded-xl text-xs font-bold ${gameState.activeModeratorChatGroup === g ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}">${g}</button>
+                `).join('');
+                const feed = document.getElementById('mod-chat-feed');
+                const msgs = gameState.groups[gameState.activeModeratorChatGroup]?.messages || [];
+                feed.innerHTML = msgs.map(m => `<div class="p-2 rounded-xl bg-white border border-slate-200"><strong>${m.sender}:</strong> ${m.text}</div>`).join('');
+            }
+
+            const tbody = document.getElementById('mod-scores-tbody');
+            if (tbody) {
+                allStudents.sort((a, b) => b.points - a.points);
+                tbody.innerHTML = allStudents.map((s, i) => `
+                    <tr>
+                        <td class="p-2.5">#${i + 1}</td>
+                        <td class="p-2.5 font-bold">${s.name}</td>
+                        <td class="p-2.5">${s.group}</td>
+                        <td class="p-2.5">${Math.floor(s.points / 120)} Ruangan</td>
+                        <td class="p-2.5 text-emerald-700 font-extrabold">${s.points}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function modSendOpeningMessage() {
+            const msg = `Assalamu'alaikum anak-anak SD YIMI! Silakan isi absensi dan bersiap membentuk kelompok belajar.`;
+            triggerTeacherAnnouncement(gameState.player.name, msg);
+            broadcastActionEvent('ANNOUNCEMENT', { sender: gameState.player.name, text: msg });
+        }
+
+        function modStartGroupTimer() {
+            startLocalGroupCountdown(60);
+            broadcastActionEvent('START_GROUP_TIMER', { seconds: 60 });
+            showToast('Timer pembentukan kelompok 1 menit dimulai!', 'info');
+        }
+
+        function startLocalGroupCountdown(seconds) {
+            gameState.groupTimerSeconds = seconds;
+            if (gameState.groupTimerInterval) clearInterval(gameState.groupTimerInterval);
+            gameState.groupTimerInterval = setInterval(() => {
+                gameState.groupTimerSeconds--;
+                const badge = document.getElementById('group-timer-badge');
+                if (badge) badge.innerText = `Sisa Waktu: ${gameState.groupTimerSeconds}d`;
+                document.getElementById('hud-phase-text').innerText = `PEMBENTUKAN KELOMPOK: ${gameState.groupTimerSeconds} Detik Tersisa`;
+                if (gameState.groupTimerSeconds <= 0) {
+                    clearInterval(gameState.groupTimerInterval);
+                }
+            }, 1000);
+        }
+
+        function modStartExplorationCountdown() {
+            runLocalExplorationCountdown(gameState.player.name);
+            broadcastActionEvent('START_EXPLORATION_CD', { sender: gameState.player.name });
+        }
+
+        function runLocalExplorationCountdown(teacherName) {
+            const overlay = document.getElementById('countdown-overlay');
+            const numEl = document.getElementById('countdown-number');
+            overlay.classList.remove('hidden');
+            let count = 3;
+            numEl.innerText = count;
+            playSfx('click');
+
+            const iv = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    numEl.innerText = count;
+                    playSfx('click');
+                } else {
+                    clearInterval(iv);
+                    overlay.classList.add('hidden');
+                    gameState.phase = 'EXPLORING';
+                    document.getElementById('hud-phase-text').innerText = 'PENJELAJAHAN AKTIF: Jelajahi Ruangan & Jawab Soal!';
+                    playSfx('success');
+                    triggerTeacherAnnouncement(teacherName, 'Misi dimulai! Silakan jelajahi seluruh ruangan SD YIMI dan kumpulkan poin!');
+                    broadcastSharedState();
+                }
+            }, 1000);
+        }
+
+        function modEndGame() {
+            gameState.phase = 'ENDED';
+            document.getElementById('hud-phase-text').innerText = 'PERMAINAN SELESAI: Lihat Peringkat Akhir!';
+            broadcastActionEvent('END_GAME', { sender: gameState.player.name });
+            broadcastSharedState();
+            closeModal('modal-moderator');
+            openModal('modal-leaderboard');
+        }
+
+        function modBroadcastCustom() {
+            const input = document.getElementById('mod-broadcast-input');
+            const text = input.value.trim();
+            if (!text) return;
+            triggerTeacherAnnouncement(gameState.player.name, text);
+            broadcastActionEvent('ANNOUNCEMENT', { sender: gameState.player.name, text });
+            input.value = '';
+        }
+
+        function triggerTeacherAnnouncement(sender, text) {
+            const box = document.getElementById('teacher-announcement-box');
+            document.getElementById('announcement-sender').innerText = `Pesan dari ${sender}`;
+            document.getElementById('announcement-text').innerText = text;
+            box.classList.remove('hidden');
+        }
+
+        function updateActiveRoomCode(val) {
+            const clean = val.trim().toUpperCase();
+            if (!clean) return;
+            gameState.roomCode = clean;
+            initMultiplayerNetwork();
+            broadcastSharedState();
+            showToast(`Kode Belajar diperbarui menjadi: ${clean}`, 'info');
+        }
+
+        function copyAttendanceLink() {
+            const temp = document.createElement('input');
+            temp.value = `Gabung SCHOOLVERSE SD YIMI dengan Kode Belajar: ${gameState.roomCode}`;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Kode Belajar berhasil disalin!', 'info');
+        }
+
+        function populateRoomEditorSelect() {
+            const sel = document.getElementById('mod-room-select');
+            if (!sel) return;
+            sel.innerHTML = gameState.rooms.map(r => `<option value="${r.id}">[Lt.${r.floor}] ${r.name}</option>`).join('');
+            loadRoomIntoEditor();
+        }
+
+        function loadRoomIntoEditor() {
+            const roomId = document.getElementById('mod-room-select').value;
+            const room = gameState.rooms.find(r => r.id === roomId);
+            if (!room) return;
+
+            document.getElementById('edit-room-name').value = room.name;
+            document.getElementById('edit-room-npc').value = room.npc;
+            document.getElementById('edit-room-rest').checked = room.isRest;
+            document.getElementById('edit-room-challenge').value = room.challenge;
+            document.getElementById('edit-room-points').value = room.points;
+            document.getElementById('edit-room-question').value = room.question;
+            document.getElementById('edit-room-correct').value = room.correct;
+
+            const qPrev = document.getElementById('edit-room-qimg-preview');
+            const qBox = document.getElementById('edit-room-qimg-preview-box');
+            const qClear = document.getElementById('btn-clear-qimg');
+            if (room.qImg) {
+                qPrev.src = room.qImg;
+                qBox.classList.remove('hidden');
+                qClear.classList.remove('hidden');
+            } else {
+                qPrev.src = '';
+                qBox.classList.add('hidden');
+                qClear.classList.add('hidden');
+            }
+
+            for (let i = 0; i < 4; i++) {
+                document.getElementById(`edit-opt-${i}`).value = room.options[i] || '';
+                const optImg = (room.optionImgs && room.optionImgs[i]) ? room.optionImgs[i] : '';
+                const pImg = document.getElementById(`preview-opt${i}`);
+                const cBtn = document.getElementById(`btn-clear-opt${i}`);
+                if (optImg) {
+                    pImg.src = optImg;
+                    pImg.classList.remove('hidden');
+                    cBtn.classList.remove('hidden');
+                } else {
+                    pImg.src = '';
+                    pImg.classList.add('hidden');
+                    cBtn.classList.add('hidden');
+                }
+            }
+
+            document.getElementById('mod-room-status-info').innerHTML = `
+                <div>Status: <strong>${room.isRest ? 'Istirahat' : 'Aktif Berpoin'}</strong></div>
+                <div>Terjawab Benar: <strong>${room.completedBy.length}/3 Siswa</strong></div>
+            `;
+            toggleRestEditorFields();
+        }
+
+        function toggleRestEditorFields() {
+            const isRest = document.getElementById('edit-room-rest').checked;
+            document.getElementById('edit-room-quiz-fields').classList.toggle('opacity-40', isRest);
+            document.getElementById('edit-room-quiz-fields').classList.toggle('pointer-events-none', isRest);
+        }
+
+        function handleImageUpload(event, targetKey) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const roomId = document.getElementById('mod-room-select').value;
+            const room = gameState.rooms.find(r => r.id === roomId);
+            if (!room) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 480;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+
+                    if (targetKey === 'question') {
+                        room.qImg = compressedDataUrl;
+                    } else if (targetKey.startsWith('opt')) {
+                        const idx = Number(targetKey.replace('opt', ''));
+                        if (!room.optionImgs) room.optionImgs = ['', '', '', ''];
+                        room.optionImgs[idx] = compressedDataUrl;
+                    }
+                    loadRoomIntoEditor();
+                    showToast('Gambar JPG berhasil diunggah dari perangkat!', 'info');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearUploadedImage(targetKey) {
+            const roomId = document.getElementById('mod-room-select').value;
+            const room = gameState.rooms.find(r => r.id === roomId);
+            if (!room) return;
+            if (targetKey === 'question') room.qImg = '';
+            else if (targetKey.startsWith('opt')) {
+                const idx = Number(targetKey.replace('opt', ''));
+                if (room.optionImgs) room.optionImgs[idx] = '';
+            }
+            loadRoomIntoEditor();
+        }
+
+        function saveRoomEdits() {
+            const roomId = document.getElementById('mod-room-select').value;
+            const room = gameState.rooms.find(r => r.id === roomId);
+            if (!room) return;
+
+            room.name = document.getElementById('edit-room-name').value.trim() || room.name;
+            room.npc = document.getElementById('edit-room-npc').value.trim() || room.npc;
+            room.isRest = document.getElementById('edit-room-rest').checked;
+            room.challenge = document.getElementById('edit-room-challenge').value;
+            room.points = Number(document.getElementById('edit-room-points').value) || 100;
+            room.question = document.getElementById('edit-room-question').value.trim();
+            room.options = [
+                document.getElementById('edit-opt-0').value.trim(),
+                document.getElementById('edit-opt-1').value.trim(),
+                document.getElementById('edit-opt-2').value.trim(),
+                document.getElementById('edit-opt-3').value.trim()
+            ];
+            room.correct = Number(document.getElementById('edit-room-correct').value);
+
+            updateDoorIndicator(room);
+            broadcastSharedState();
+            playSfx('success');
+            showToast(`Pengaturan ${room.name} berhasil disimpan!`, 'info');
+        }
+
+        function exportToExcelCSV() {
+            const rows = [['Peringkat', 'Nama Siswa', 'Kelompok', 'Total Poin']];
+            const allStudents = [
+                ...gameState.peers.map(p => ({ name: p.name, group: p.group, points: p.points })),
+                ...Object.values(gameState.livePlayers).map(lp => ({ name: lp.name, group: lp.group, points: lp.points }))
+            ].sort((a, b) => b.points - a.points);
+
+            allStudents.forEach((s, i) => rows.push([i + 1, s.name, s.group, s.points]));
+            const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(e => e.join(',')).join('\n');
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement('a');
+            link.setAttribute('href', encodedUri);
+            link.setAttribute('download', `Rekap_Nilai_SCHOOLVERSE_SD_YIMI.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('File Excel (.CSV) berhasil diunduh!', 'info');
+        }
+
+        function syncToGoogleSpreadsheet() {
+            const allStudents = [
+                ...gameState.peers.map(p => `${p.name}\t${p.group}\t${p.points}`),
+                ...Object.values(gameState.livePlayers).map(lp => `${lp.name}\t${lp.group}\t${lp.points}`)
+            ];
+            const text = 'Nama Siswa\tKelompok\tTotal Poin\n' + allStudents.join('\n');
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Tabel nilai disalin! Siap ditempel (Ctrl+V) ke Google Spreadsheet.', 'info');
+        }
+
+        function logoutAndResetGame() {
+            localStorage.removeItem(SHARED_STORAGE_KEY);
+            window.location.reload();
+        }
+
+        // =========================================================================
+        // 9. UTILITAS MODAL & TOAST
+        // =========================================================================
+        function openModal(id) {
+            if (id === 'modal-leaderboard') renderLeaderboard();
+            if (id === 'modal-moderator') refreshModeratorData();
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-600' : 'bg-slate-900';
+            toast.className = `${bg} text-white px-4 py-3 rounded-2xl shadow-2xl border border-white/20 text-xs sm:text-sm font-bold text-center transition-all duration-300`;
+            toast.innerText = msg;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        window.onload = function() {
+            init3DScene();
+            try {
+                const existing = localStorage.getItem(SHARED_STORAGE_KEY);
+                if (existing) applyIncomingSyncPayload(JSON.parse(existing));
+            } catch (e) {}
+        };
+    </script>
+</body>
+</html>
